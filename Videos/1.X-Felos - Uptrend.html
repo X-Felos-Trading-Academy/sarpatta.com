@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X-Felos — Uptrend Market Structure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    html{
+      overflow: hidden;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Native 16:9 video player shell */
+    .video-player {
+      position: relative;
+      width: 100%;
+      max-width: 1080px;
+      aspect-ratio: 16 / 9;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 28px 70px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+
+    .video-player.hide-cursor {
+      cursor: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+    }
+
+    /* Centered translucent Play button overlay (shown only when paused/ready) */
+    .center-play-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.06);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .video-player.paused .center-play-overlay {
+      opacity: 1;
+    }
+
+    .center-play-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 9999px;
+      background: rgba(17, 17, 17, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .video-player.paused:hover .center-play-btn {
+      transform: scale(1.07);
+      background: rgba(17, 17, 17, 0.9);
+    }
+
+    /* End Title Card Overlay (Step 9) */
+    .end-card-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6% 7%;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease;
+    }
+
+    .end-card-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Bottom auto-hiding gradient control bar */
+    .controls-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      padding: 28px 18px 14px 18px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 55%, rgba(0, 0, 0, 0) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      cursor: default;
+    }
+
+    .video-player.show-controls .controls-overlay,
+    .video-player.paused .controls-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Scrubbable range slider */
+    .progress-track-wrap {
+      position: relative;
+      width: 100%;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .progress-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        #38BDF8 0%,
+        #38BDF8 var(--progress, 0%),
+        rgba(255, 255, 255, 0.35) var(--progress, 0%),
+        rgba(255, 255, 255, 0.35) 100%
+      );
+      outline: none;
+      cursor: pointer;
+      transition: height 0.15s ease;
+    }
+
+    .progress-track-wrap:hover .progress-range {
+      height: 6px;
+    }
+
+    .progress-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      transform: scale(0);
+      transition: transform 0.15s ease;
+      cursor: pointer;
+    }
+
+    .progress-track-wrap:hover .progress-range::-webkit-slider-thumb,
+    .progress-range:active::-webkit-slider-thumb,
+    .video-player.paused .progress-range::-webkit-slider-thumb {
+      transform: scale(1);
+    }
+
+    .progress-range::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      padding: 4px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.92;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    .step-indicator {
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimal Embedded 16:9 HTML5-Video-Style Player -->
+  <div id="playerContainer" class="video-player paused show-controls" role="region" aria-label="X-Felos Uptrend Market Structure Video Player">
+    <canvas id="chartCanvas" width="1280" height="720"></canvas>
+
+    <!-- Step 9 End Title Card HTML Overlay -->
+    <div id="endCardOverlay" class="end-card-overlay" aria-hidden="true">
+      <div class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-between gap-6 sm:gap-10">
+        <!-- Left Info Column -->
+        <div class="flex-1 flex flex-col items-center sm:items-start text-center sm:text-left gap-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-100 border border-gray-200 text-xs font-medium text-gray-700">
+            <span class="w-2 h-2 rounded-full bg-[#38BDF8]"></span>
+            X-Felos Trading
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight text-gray-900">
+            A video by X-Felos
+          </h2>
+
+          <div class="flex flex-col gap-1.5">
+            <p class="text-sm sm:text-base text-gray-600">
+              Watch more trading videos on YouTube
+            </p>
+            <a
+              href="https://www.youtube.com/@X-FelosTrading"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="end-card-link inline-flex items-center justify-center sm:justify-start gap-2 text-sm sm:text-base font-medium text-[#0284C7] hover:text-[#0369A1] underline underline-offset-4 transition"
+            >
+              <svg class="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              <span>https://www.youtube.com/@X-FelosTrading</span>
+            </a>
+          </div>
+
+          <div class="w-full h-px bg-gray-200 my-1"></div>
+
+          <div class="flex flex-col gap-2">
+            <p class="text-sm sm:text-base font-semibold text-gray-900">
+              Learn the complete course with strategies
+            </p>
+            <div class="flex flex-col gap-1.5 text-xs sm:text-sm text-gray-700">
+              <div class="flex items-center justify-center sm:justify-start gap-2">
+                <span class="font-medium text-gray-900">Telegram / WhatsApp:</span>
+                <span class="font-semibold text-gray-900 tabular-nums">+1 6145466130</span>
+              </div>
+              <div class="flex items-center justify-center sm:justify-start gap-2">
+                <span class="font-medium text-gray-900">Email:</span>
+                <a
+                  href="mailto:jayxfelos@gmail.com"
+                  class="end-card-link font-medium text-[#0284C7] hover:text-[#0369A1] underline underline-offset-2 transition"
+                >
+                  jayxfelos@gmail.com
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Stylized SVG QR Code Card (No External URLs) -->
+        <div class="shrink-0 bg-white rounded-2xl border border-gray-200 shadow-md p-4 sm:p-5 flex flex-col items-center gap-3">
+          <svg
+            class="w-40 h-40 sm:w-48 sm:h-48"
+            viewBox="0 0 210 210"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-label="Telegram QR Code for @JAYARAMANSB"
+          >
+            <rect width="210" height="210" rx="16" fill="#FFFFFF" />
+            <!-- Top-left finder -->
+            <rect x="14" y="14" width="52" height="52" rx="10" stroke="#111111" stroke-width="8" />
+            <rect x="28" y="28" width="24" height="24" rx="5" fill="#111111" />
+            <!-- Top-right finder -->
+            <rect x="144" y="14" width="52" height="52" rx="10" stroke="#111111" stroke-width="8" />
+            <rect x="158" y="28" width="24" height="24" rx="5" fill="#111111" />
+            <!-- Bottom-left finder -->
+            <rect x="14" y="144" width="52" height="52" rx="10" stroke="#111111" stroke-width="8" />
+            <rect x="28" y="158" width="24" height="24" rx="5" fill="#111111" />
+            <!-- Bottom-right alignment -->
+            <rect x="136" y="136" width="32" height="32" rx="6" stroke="#111111" stroke-width="6" />
+            <rect x="148" y="148" width="8" height="8" rx="2" fill="#111111" />
+
+            <!-- Stylized QR Data Modules -->
+            <rect x="82" y="16" width="10" height="10" rx="4" fill="#111111" />
+            <rect x="98" y="16" width="22" height="10" rx="4" fill="#111111" />
+            <rect x="124" y="16" width="10" height="22" rx="4" fill="#111111" />
+            <rect x="82" y="34" width="22" height="10" rx="4" fill="#111111" />
+            <rect x="108" y="34" width="10" height="10" rx="4" fill="#111111" />
+            <rect x="82" y="52" width="10" height="14" rx="4" fill="#111111" />
+            <rect x="98" y="50" width="28" height="10" rx="4" fill="#111111" />
+
+            <rect x="16" y="80" width="10" height="26" rx="4" fill="#111111" />
+            <rect x="34" y="80" width="22" height="10" rx="4" fill="#111111" />
+            <rect x="64" y="80" width="10" height="10" rx="4" fill="#111111" />
+            <rect x="34" y="98" width="10" height="22" rx="4" fill="#111111" />
+            <rect x="50" y="98" width="20" height="10" rx="4" fill="#111111" />
+            <rect x="16" y="114" width="12" height="14" rx="4" fill="#111111" />
+            <rect x="52" y="118" width="18" height="10" rx="4" fill="#111111" />
+
+            <rect x="142" y="80" width="18" height="10" rx="4" fill="#111111" />
+            <rect x="168" y="80" width="24" height="10" rx="4" fill="#111111" />
+            <rect x="150" y="98" width="10" height="22" rx="4" fill="#111111" />
+            <rect x="168" y="98" width="14" height="10" rx="4" fill="#111111" />
+            <rect x="184" y="106" width="10" height="22" rx="4" fill="#111111" />
+            <rect x="168" y="116" width="10" height="12" rx="4" fill="#111111" />
+
+            <rect x="82" y="144" width="18" height="10" rx="4" fill="#111111" />
+            <rect x="108" y="144" width="14" height="24" rx="4" fill="#111111" />
+            <rect x="82" y="162" width="10" height="30" rx="4" fill="#111111" />
+            <rect x="98" y="176" width="24" height="10" rx="4" fill="#111111" />
+            <rect x="132" y="180" width="26" height="10" rx="4" fill="#111111" />
+            <rect x="168" y="178" width="24" height="12" rx="4" fill="#111111" />
+            <rect x="182" y="142" width="10" height="26" rx="4" fill="#111111" />
+
+            <!-- Center Telegram Paper-Plane Badge -->
+            <circle cx="105" cy="105" r="24" fill="#FFFFFF" />
+            <circle cx="105" cy="105" r="19" fill="#111111" />
+            <path
+              d="M95.5 104.7L113.8 97.6C114.6 97.3 115.4 97.8 115.1 99.1L112 113.6C111.8 114.6 111.1 114.9 110.2 114.4L105.4 110.8L103 113.1C102.7 113.4 102.5 113.6 101.9 113.6L102.3 108.7L111.2 100.7C111.6 100.4 111.1 100.2 110.6 100.5L99.6 107.4L94.9 105.9C93.9 105.6 93.9 104.9 95.5 104.7Z"
+              fill="#FFFFFF"
+            />
+          </svg>
+          <span class="text-xs sm:text-sm font-semibold tracking-wide text-gray-900">@JAYARAMANSB</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Centered Translucent Play Overlay (Paused/Ready Only) -->
+    <div class="center-play-overlay" aria-hidden="true">
+      <div class="center-play-btn">
+        <svg class="w-8 h-8 ml-1" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Auto-Hiding Bottom Control Bar -->
+    <div id="controlsOverlay" class="controls-overlay">
+      <!-- Smooth Scrubbable Range Slider across all 9 steps (0 to 8) -->
+      <div class="progress-track-wrap">
+        <input
+          id="timelineSlider"
+          type="range"
+          min="0"
+          max="8"
+          step="1"
+          value="0"
+          class="progress-range"
+          aria-label="Seek step"
+          style="--progress: 0%;"
+        />
+      </div>
+
+      <!-- Minimal Controls Row: Play/Pause Icon + Step Indicator -->
+      <div class="control-row">
+        <div class="flex items-center gap-3">
+          <button id="btnPlayPause" class="icon-btn" type="button" aria-label="Play or pause">
+            <svg id="iconPlay" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="iconPause" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
+          </button>
+
+          <span id="stepIndicator" class="step-indicator">1 / 9</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const playerContainer = document.getElementById('playerContainer');
+    const controlsOverlay = document.getElementById('controlsOverlay');
+    const endCardOverlay = document.getElementById('endCardOverlay');
+    const canvas = document.getElementById('chartCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const iconPlay = document.getElementById('iconPlay');
+    const iconPause = document.getElementById('iconPause');
+    const timelineSlider = document.getElementById('timelineSlider');
+    const stepIndicator = document.getElementById('stepIndicator');
+
+    // Audio & Speech State
+    const voiceoverEnabled = true;
+    const sfxEnabled = true;
+    const playbackSpeed = 1.0;
+    let audioCtx = null;
+    let triggeredSfxKeys = new Set();
+
+    // Global reference to prevent Chromium garbage collection cutoffs
+    window.__activeUtterance = null;
+    let speechSessionId = 0;
+    let advanceTimeoutId = null;
+    let fallbackTimeoutId = null;
+    let controlsHideTimeout = null;
+
+    function getSoftMaleVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      const enVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+      const femaleRe = /Female|Zira|Samantha|Victoria|Karen|Moira|Tessa|Fiona|Veena|Jenny|Aria|Hazel|Susan|Catherine|Linda|Laura|Emily|Sarah|Emma|Amy|Joanna|Salli|Kimberly|Kendra|Ivy|Nicole|Raveena|Aditi|Neerja/i;
+      const maleRe = /\bMale\b|Daniel|Alex|David|Mark|Guy|Arthur|George|Ryan|Brian|Matthew|Justin|Joey|Russell|James|Thomas|Oliver|Harry|Noah|Liam|Aaron|Fred|Bruce|Ralph|Rishi|Prabhat/i;
+      return enVoices.find(v => maleRe.test(v.name) && !femaleRe.test(v.name)) || enVoices.find(v => !femaleRe.test(v.name)) || enVoices[0] || voices[0];
+    }
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Subtle UI click/tick synthesizer (no external URLs)
+    function playTickSfx(freq = 640, duration = 0.045, type = 'sine', volume = 0.05) {
+      if (!sfxEnabled) return;
+      try {
+        ensureAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function triggerOnceSfx(key, freq, duration, type, vol) {
+      if (!triggeredSfxKeys.has(key)) {
+        triggeredSfxKeys.add(key);
+        playTickSfx(freq, duration, type, vol);
+      }
+    }
+
+    function clearSpeechTimers() {
+      if (advanceTimeoutId) {
+        clearTimeout(advanceTimeoutId);
+        advanceTimeoutId = null;
+      }
+      if (fallbackTimeoutId) {
+        clearTimeout(fallbackTimeoutId);
+        fallbackTimeoutId = null;
+      }
+    }
+
+    function cancelSpeechExplicitly() {
+      speechSessionId++;
+      clearSpeechTimers();
+      window.__activeUtterance = null;
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch (e) {}
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // Exact 44-candle OHLC dataset
+    const candles = [
+      { o: 24.0, h: 27.5, l: 23.0, c: 26.8 }, // 0
+      { o: 26.8, h: 30.2, l: 26.0, c: 29.5 }, // 1
+      { o: 29.5, h: 29.8, l: 27.4, c: 28.0 }, // 2
+      { o: 28.0, h: 32.5, l: 27.8, c: 32.0 }, // 3
+      { o: 32.0, h: 36.2, l: 31.5, c: 35.6 }, // 4
+      { o: 35.6, h: 35.8, l: 33.2, c: 33.8 }, // 5
+      { o: 33.8, h: 38.5, l: 33.5, c: 38.0 }, // 6
+      { o: 38.0, h: 42.4, l: 37.6, c: 41.8 }, // 7
+      { o: 41.8, h: 44.5, l: 41.0, c: 43.8 }, // 8
+      { o: 43.8, h: 44.0, l: 39.2, c: 39.8 }, // 9
+      { o: 39.8, h: 40.5, l: 35.8, c: 38.4 }, // 10 <-- x1 minor swing low (35.8)
+      { o: 38.4, h: 43.2, l: 38.0, c: 42.6 }, // 11
+      { o: 42.6, h: 48.0, l: 42.2, c: 47.4 }, // 12
+      { o: 47.4, h: 52.0, l: 47.0, c: 50.6 }, // 13 <-- Previous High (52.0) -> HH #1
+      { o: 50.6, h: 50.8, l: 43.5, c: 44.2 }, // 14
+      { o: 44.2, h: 44.6, l: 34.4, c: 35.2 }, // 15 <-- Breaks x1 (35.8)
+      { o: 35.2, h: 36.0, l: 30.8, c: 31.6 }, // 16
+      { o: 31.6, h: 34.2, l: 31.0, c: 33.5 }, // 17
+      { o: 33.5, h: 33.8, l: 28.0, c: 28.6 }, // 18
+      { o: 28.6, h: 29.2, l: 25.4, c: 26.0 }, // 19
+      { o: 26.0, h: 27.5, l: 24.0, c: 24.8 }, // 20
+      { o: 24.8, h: 25.4, l: 22.8, c: 23.2 }, // 21
+      { o: 23.2, h: 24.5, l: 21.5, c: 24.0 }, // 22 <-- Extreme Low between HHs (21.5) -> HL
+      { o: 24.0, h: 28.8, l: 23.8, c: 28.2 }, // 23
+      { o: 28.2, h: 34.5, l: 27.8, c: 33.8 }, // 24
+      { o: 33.8, h: 41.0, l: 33.4, c: 40.2 }, // 25
+      { o: 40.2, h: 48.2, l: 39.8, c: 47.5 }, // 26
+      { o: 47.5, h: 53.6, l: 47.0, c: 51.2 }, // 27 <-- Wick break only! New ref high = 53.6
+      { o: 51.2, h: 51.6, l: 48.2, c: 48.8 }, // 28
+      { o: 48.8, h: 52.8, l: 48.4, c: 52.4 }, // 29
+      { o: 52.4, h: 56.8, l: 52.0, c: 55.8 }, // 30 <-- Body Close (BC) break above 53.6 -> BOS!
+      { o: 55.8, h: 61.5, l: 55.4, c: 60.8 }, // 31
+      { o: 60.8, h: 61.2, l: 58.2, c: 58.8 }, // 32
+      { o: 58.8, h: 60.2, l: 57.5, c: 59.6 }, // 33 <-- x2 minor swing low (57.5)
+      { o: 59.6, h: 66.5, l: 59.2, c: 65.8 }, // 34
+      { o: 65.8, h: 72.4, l: 65.2, c: 71.6 }, // 35
+      { o: 71.6, h: 76.0, l: 71.0, c: 74.2 }, // 36 <-- Current High (76.0) -> HH #2
+      { o: 74.2, h: 74.5, l: 67.2, c: 68.0 }, // 37
+      { o: 68.0, h: 68.6, l: 61.4, c: 62.0 }, // 38
+      { o: 62.0, h: 62.4, l: 55.6, c: 56.8 }, // 39 <-- Breaks x2 (57.5)
+      { o: 56.8, h: 58.5, l: 53.4, c: 54.2 }, // 40
+      { o: 54.2, h: 57.0, l: 53.8, c: 56.4 }, // 41
+      { o: 56.4, h: 61.2, l: 55.8, c: 60.5 }, // 42
+      { o: 60.5, h: 65.0, l: 60.0, c: 64.2 }  // 43
+    ];
+
+    const FULL_CAM = { startIdx: 0, endIdx: 43, minP: 14, maxP: 86 };
+    const ZOOM_CUR_X = { startIdx: 29, endIdx: 41, minP: 50, maxP: 81 };
+    const ZOOM_BOS   = { startIdx: 10, endIdx: 34, minP: 38, maxP: 64 };
+    const ZOOM_PREV_X = { startIdx: 6, endIdx: 18, minP: 30, maxP: 58 };
+
+    // Exact 9-Step Sequence & Narration
+    const STEPS = [
+      {
+        id: 1,
+        visualDuration: 1.5,
+        silentHold: 2.6,
+        camFrom: { startIdx: 26, endIdx: 42, minP: 46, maxP: 82 },
+        camTo:   FULL_CAM,
+        narration: 'Step one. Zoom out the chart so you can see more candles clearly in the window.'
+      },
+      {
+        id: 2,
+        visualDuration: 1.2,
+        silentHold: 2.6,
+        camFrom: FULL_CAM,
+        camTo:   FULL_CAM,
+        narration: 'Step two. Identify a major high and mark it with a small dot right above the candle high.'
+      },
+      {
+        id: 3,
+        visualDuration: 1.8,
+        silentHold: 3.8,
+        camFrom: FULL_CAM,
+        camTo:   ZOOM_CUR_X,
+        narration: 'Step three. Zoom in to the left of that high to find the minor pullback swing low. When price moves down and breaks below it, draw a horizontal line to the breakdown candle and label the middle x.'
+      },
+      {
+        id: 4,
+        visualDuration: 1.5,
+        silentHold: 3.0,
+        camFrom: ZOOM_CUR_X,
+        camTo:   FULL_CAM,
+        narration: 'Step four. Zoom back out. Now that x has been swept, replace the dot above the high with Higher High, labeled H H.'
+      },
+      {
+        id: 5,
+        visualDuration: 2.2,
+        silentHold: 4.4,
+        camFrom: FULL_CAM,
+        camTo:   ZOOM_BOS,
+        narration: 'Step five. Find the previous high and draw a line to the candle that breaks it with a full body close, labeled B O S. Since an earlier candle only broke with a wick, we shift up to that wicked candle\'s high and confirm B O S on the true body close.'
+      },
+      {
+        id: 6,
+        visualDuration: 1.8,
+        silentHold: 3.8,
+        camFrom: ZOOM_BOS,
+        camTo:   ZOOM_PREV_X,
+        narration: 'Step six. Now repeat the same process for that previous high. Zoom in to its left, find the minor pullback swing low, and draw the x line where price sweeps below it.'
+      },
+      {
+        id: 7,
+        visualDuration: 1.5,
+        silentHold: 2.8,
+        camFrom: ZOOM_PREV_X,
+        camTo:   FULL_CAM,
+        narration: 'Step seven. Zoom out again and label that confirmed previous peak as our earlier Higher High, H H.'
+      },
+      {
+        id: 8,
+        visualDuration: 1.8,
+        silentHold: 3.8,
+        camFrom: FULL_CAM,
+        camTo:   FULL_CAM,
+        narration: 'Step eight. Now that you have two Higher Highs, mark the extreme low between them as Higher Low, H L, and connect H H to H L to H H. This is how you map an uptrend.'
+      },
+      {
+        id: 9,
+        visualDuration: 1.4,
+        silentHold: 5.0,
+        camFrom: FULL_CAM,
+        camTo:   FULL_CAM,
+        narration: 'A video by X-Felos. Subscribe on YouTube at X-Felos Trading for more videos. To learn the complete course with strategies, contact me on Telegram or WhatsApp, or send an email.'
+      }
+    ];
+
+    let currentStepIdx = 0;
+    let stepElapsed = 0;
+    let isPlaying = false;
+    let lastFrameTimestamp = null;
+
+    function scheduleHideControls() {
+      clearTimeout(controlsHideTimeout);
+      if (!isPlaying) return;
+      controlsHideTimeout = setTimeout(() => {
+        if (isPlaying) {
+          playerContainer.classList.remove('show-controls');
+          playerContainer.classList.add('hide-cursor');
+        }
+      }, 2000);
+    }
+
+    function revealControlsTemporarily() {
+      playerContainer.classList.add('show-controls');
+      playerContainer.classList.remove('hide-cursor');
+      if (isPlaying) {
+        scheduleHideControls();
+      }
+    }
+
+    function updatePlayerVisualState() {
+      playerContainer.classList.toggle('paused', !isPlaying);
+      iconPlay.classList.toggle('hidden', isPlaying);
+      iconPause.classList.toggle('hidden', !isPlaying);
+      if (!isPlaying) {
+        clearTimeout(controlsHideTimeout);
+        playerContainer.classList.add('show-controls');
+        playerContainer.classList.remove('hide-cursor');
+      } else {
+        scheduleHideControls();
+      }
+    }
+
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
+
+    function easeInOutCubic(t) {
+      t = clamp01(t);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutCubic(t) {
+      t = clamp01(t);
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function resizeCanvas() {
+      const rect = playerContainer.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function getCameraState() {
+      const step = STEPS[currentStepIdx];
+      const camT = easeInOutCubic(clamp01(stepElapsed / Math.min(1.35, step.visualDuration)));
+      return {
+        startIdx: lerp(step.camFrom.startIdx, step.camTo.startIdx, camT),
+        endIdx:   lerp(step.camFrom.endIdx,   step.camTo.endIdx,   camT),
+        minP:     lerp(step.camFrom.minP,     step.camTo.minP,     camT),
+        maxP:     lerp(step.camFrom.maxP,     step.camTo.maxP,     camT)
+      };
+    }
+
+    function drawThinLabel(text, x, y, alpha = 1, align = 'center', baseline = 'middle', fontSize = 12) {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = clamp01(alpha);
+      ctx.font = `400 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function render() {
+      const rect = playerContainer.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+
+      // Pure white chart stage
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+
+      const step = STEPS[currentStepIdx];
+      const stepNumber = step.id;
+      const localP = clamp01(stepElapsed / step.visualDuration);
+
+      const cam = getCameraState();
+      const padLeft = width * 0.06;
+      const padRight = width * 0.06;
+      const padTop = height * 0.11;
+      const padBottom = height * 0.11;
+
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const visibleCount = Math.max(1, cam.endIdx - cam.startIdx);
+      const stepX = plotW / visibleCount;
+
+      function idxToX(idx) {
+        return padLeft + (idx - cam.startIdx) * stepX;
+      }
+
+      function priceToY(price) {
+        const norm = (price - cam.minP) / (cam.maxP - cam.minP);
+        return padTop + plotH * (1 - norm);
+      }
+
+      // Draw Candlesticks
+      const bodyW = Math.max(3, Math.min(26, stepX * 0.62));
+      const wickW = Math.max(1, Math.min(1.6, stepX * 0.08));
+
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const x = idxToX(i);
+        if (x < -40 || x > width + 40) continue;
+
+        const isBullish = c.c >= c.o;
+        const fillColor = isBullish ? '#38BDF8' : '#111111';
+        const wickColor = isBullish ? '#0284C7' : '#111111';
+
+        const yHigh = priceToY(c.h);
+        const yLow = priceToY(c.l);
+        const yOpen = priceToY(c.o);
+        const yClose = priceToY(c.c);
+
+        ctx.strokeStyle = wickColor;
+        ctx.lineWidth = wickW;
+        ctx.beginPath();
+        ctx.moveTo(x, yHigh);
+        ctx.lineTo(x, yLow);
+        ctx.stroke();
+
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+        ctx.fillStyle = fillColor;
+        ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyH);
+      }
+
+      // Step 2+: Current High dot -> morphs to 'HH' in Step 4+
+      const curHighIdx = 36;
+      const curHighX = idxToX(curHighIdx);
+      const curHighY = priceToY(candles[curHighIdx].h);
+
+      if (stepNumber >= 2) {
+        if (isPlaying && stepNumber === 2) triggerOnceSfx('dot_cur_high', 740, 0.04, 'sine', 0.05);
+        const dotAppear = stepNumber === 2 ? easeOutCubic(clamp01((localP - 0.15) / 0.5)) : 1;
+        const morphToHH = stepNumber === 4
+          ? easeOutCubic(clamp01((localP - 0.45) / 0.5))
+          : (stepNumber > 4 ? 1 : 0);
+
+        if (morphToHH < 1) {
+          ctx.save();
+          ctx.globalAlpha = dotAppear * (1 - morphToHH);
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.arc(curHighX, curHighY - 12, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (morphToHH > 0) {
+          if (isPlaying && stepNumber === 4) triggerOnceSfx('hh_cur', 880, 0.05, 'sine', 0.06);
+          drawThinLabel('HH', curHighX, curHighY - 13, morphToHH, 'center', 'bottom', 12);
+        }
+      }
+
+      // Step 3+: Minor pullback low 'x' sweep (index 33 to 39)
+      if (stepNumber >= 3) {
+        if (isPlaying && stepNumber === 3) triggerOnceSfx('x_cur_line', 620, 0.05, 'triangle', 0.05);
+        const lineProg = stepNumber === 3 ? easeOutCubic(clamp01((localP - 0.35) / 0.55)) : 1;
+        const x1 = idxToX(33);
+        const x2 = idxToX(39);
+        const ySweep = priceToY(candles[33].l);
+        const curX2 = lerp(x1, x2, lineProg);
+
+        ctx.save();
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x1, ySweep);
+        ctx.lineTo(curX2, ySweep);
+        ctx.stroke();
+        ctx.restore();
+
+        if (lineProg > 0.4) {
+          const labelAlpha = easeOutCubic((lineProg - 0.4) / 0.6);
+          drawThinLabel('x', (x1 + x2) / 2, ySweep + 10, labelAlpha, 'center', 'top', 12);
+        }
+      }
+
+      // Step 5+: Previous High -> Wick Shift -> Body Close 'BOS'
+      if (stepNumber >= 5) {
+        if (isPlaying && stepNumber === 5) triggerOnceSfx('bos_line_1', 560, 0.05, 'sine', 0.05);
+        const prevHighIdx = 13;
+        const wickIdx = 27;
+        const bcIdx = 30;
+
+        const yPrevHigh = priceToY(candles[prevHighIdx].h);
+        const yWickHigh = priceToY(candles[wickIdx].h);
+
+        const xStart = idxToX(prevHighIdx);
+        const xWick = idxToX(wickIdx);
+        const xBC = idxToX(bcIdx);
+
+        const seg1Prog = stepNumber === 5 ? easeOutCubic(clamp01((localP - 0.1) / 0.35)) : 1;
+        const curSeg1X = lerp(xStart, xWick, seg1Prog);
+
+        ctx.save();
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(xStart, yPrevHigh);
+        ctx.lineTo(curSeg1X, yPrevHigh);
+        ctx.stroke();
+        ctx.restore();
+
+        const stepUpProg = stepNumber === 5 ? easeOutCubic(clamp01((localP - 0.45) / 0.2)) : 1;
+        if (stepUpProg > 0) {
+          if (isPlaying && stepNumber === 5) triggerOnceSfx('wick_shift', 680, 0.04, 'sine', 0.05);
+          const curStepY = lerp(yPrevHigh, yWickHigh, stepUpProg);
+          ctx.save();
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([2.5, 2.5]);
+          ctx.beginPath();
+          ctx.moveTo(xWick, yPrevHigh);
+          ctx.lineTo(xWick, curStepY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const seg2Prog = stepNumber === 5 ? easeOutCubic(clamp01((localP - 0.65) / 0.35)) : 1;
+        if (seg2Prog > 0) {
+          if (isPlaying && stepNumber === 5) triggerOnceSfx('bos_confirm', 820, 0.05, 'triangle', 0.06);
+          const curSeg2X = lerp(xWick, xBC, seg2Prog);
+          ctx.save();
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(xWick, yWickHigh);
+          ctx.lineTo(curSeg2X, yWickHigh);
+          ctx.stroke();
+          ctx.restore();
+
+          if (seg2Prog > 0.35) {
+            const bosAlpha = easeOutCubic((seg2Prog - 0.35) / 0.65);
+            drawThinLabel('BOS', (xStart + xBC) / 2, yWickHigh - 7, bosAlpha, 'center', 'bottom', 12);
+          }
+        }
+      }
+
+      // Step 5+: Previous High dot -> morphs to 'HH' in Step 7+
+      const prevHighX = idxToX(13);
+      const prevHighY = priceToY(candles[13].h);
+
+      if (stepNumber >= 5) {
+        const dotAppear = stepNumber === 5 ? easeOutCubic(clamp01(localP / 0.25)) : 1;
+        const morphPrevHH = stepNumber === 7
+          ? easeOutCubic(clamp01((localP - 0.45) / 0.5))
+          : (stepNumber > 7 ? 1 : 0);
+
+        if (morphPrevHH < 1) {
+          ctx.save();
+          ctx.globalAlpha = dotAppear * (1 - morphPrevHH);
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.arc(prevHighX, prevHighY - 12, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (morphPrevHH > 0) {
+          if (isPlaying && stepNumber === 7) triggerOnceSfx('hh_prev', 880, 0.05, 'sine', 0.06);
+          drawThinLabel('HH', prevHighX, prevHighY - 13, morphPrevHH, 'center', 'bottom', 12);
+        }
+      }
+
+      // Step 6+: Previous High minor pullback low 'x' sweep (index 10 to 15)
+      if (stepNumber >= 6) {
+        if (isPlaying && stepNumber === 6) triggerOnceSfx('x_prev_line', 620, 0.05, 'triangle', 0.05);
+        const lineProg = stepNumber === 6 ? easeOutCubic(clamp01((localP - 0.35) / 0.55)) : 1;
+        const x1 = idxToX(10);
+        const x2 = idxToX(15);
+        const ySweep = priceToY(candles[10].l);
+        const curX2 = lerp(x1, x2, lineProg);
+
+        ctx.save();
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x1, ySweep);
+        ctx.lineTo(curX2, ySweep);
+        ctx.stroke();
+        ctx.restore();
+
+        if (lineProg > 0.4) {
+          const labelAlpha = easeOutCubic((lineProg - 0.4) / 0.6);
+          drawThinLabel('x', (x1 + x2) / 2, ySweep + 10, labelAlpha, 'center', 'top', 12);
+        }
+      }
+
+      // Step 8+: Mark HL (index 22) and connect HH -> HL -> HH
+      if (stepNumber >= 8) {
+        if (isPlaying && stepNumber === 8) triggerOnceSfx('trend_connect', 760, 0.06, 'sine', 0.06);
+        const p1 = { x: idxToX(13), y: priceToY(candles[13].h) };
+        const p2 = { x: idxToX(22), y: priceToY(candles[22].l) };
+        const p3 = { x: idxToX(36), y: priceToY(candles[36].h) };
+
+        const leg1 = stepNumber === 8 ? easeOutCubic(clamp01(localP / 0.48)) : 1;
+        const curP2X = lerp(p1.x, p2.x, leg1);
+        const curP2Y = lerp(p1.y, p2.y, leg1);
+
+        ctx.save();
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 1.45;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(curP2X, curP2Y);
+        ctx.stroke();
+        ctx.restore();
+
+        if (leg1 > 0.55) {
+          const hlAlpha = easeOutCubic((leg1 - 0.55) / 0.45);
+          drawThinLabel('HL', p2.x, p2.y + 14, hlAlpha, 'center', 'top', 12);
+        }
+
+        const leg2 = stepNumber === 8 ? easeOutCubic(clamp01((localP - 0.48) / 0.52)) : 1;
+        if (leg2 > 0) {
+          if (isPlaying && stepNumber === 8) triggerOnceSfx('trend_connect_2', 920, 0.06, 'sine', 0.06);
+          const curP3X = lerp(p2.x, p3.x, leg2);
+          const curP3Y = lerp(p2.y, p3.y, leg2);
+
+          ctx.save();
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 1.45;
+          ctx.beginPath();
+          ctx.moveTo(p2.x, p2.y);
+          ctx.lineTo(curP3X, curP3Y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Step 9: Smoothly fade canvas to pure white and show HTML End Card overlay
+      if (stepNumber === 9) {
+        const fadeOutChart = easeInOutCubic(clamp01(localP / 0.55));
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 255, 255, ${fadeOutChart})`;
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+
+        endCardOverlay.classList.add('visible');
+        endCardOverlay.setAttribute('aria-hidden', 'false');
+      } else {
+        endCardOverlay.classList.remove('visible');
+        endCardOverlay.setAttribute('aria-hidden', 'true');
+      }
+
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const stepNum = currentStepIdx + 1;
+      stepIndicator.textContent = `${stepNum} / ${STEPS.length}`;
+      timelineSlider.value = String(currentStepIdx);
+      const fillPct = (currentStepIdx / (STEPS.length - 1)) * 100;
+      timelineSlider.style.setProperty('--progress', `${fillPct.toFixed(2)}%`);
+    }
+
+    function runStepSpeechAndAdvance(stepIdx) {
+      clearSpeechTimers();
+      const mySession = ++speechSessionId;
+      const step = STEPS[stepIdx];
+
+      const scheduleNextStep = (delayMs) => {
+        advanceTimeoutId = setTimeout(() => {
+          if (!isPlaying || mySession !== speechSessionId) return;
+          if (currentStepIdx < STEPS.length - 1) {
+            enterStep(currentStepIdx + 1, true);
+          } else {
+            pausePlayback();
+          }
+        }, delayMs);
+      };
+
+      if (!voiceoverEnabled || !('speechSynthesis' in window)) {
+        const silentWaitMs = ((step.visualDuration + step.silentHold) / playbackSpeed) * 1000;
+        scheduleNextStep(silentWaitMs);
+        return;
+      }
+
+      try {
+        const utterance = new SpeechSynthesisUtterance(step.narration);
+        window.__activeUtterance = utterance;
+
+        const selectedVoice = getSoftMaleVoice();
+        if (selectedVoice) utterance.voice = selectedVoice;
+        utterance.rate = 0.92;
+        utterance.pitch = 0.90;
+        utterance.volume = 0.95;
+
+        let finished = false;
+        const onSpeechComplete = () => {
+          if (finished || mySession !== speechSessionId) return;
+          finished = true;
+          clearSpeechTimers();
+          window.__activeUtterance = null;
+          if (isPlaying) {
+            scheduleNextStep(450);
+          }
+        };
+
+        utterance.onend = onSpeechComplete;
+        utterance.onerror = onSpeechComplete;
+
+        const maxFallbackMs = Math.max(9500, (step.narration.length * 100) / playbackSpeed + 4000);
+        fallbackTimeoutId = setTimeout(onSpeechComplete, maxFallbackMs);
+
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        scheduleNextStep(((step.visualDuration + step.silentHold) / playbackSpeed) * 1000);
+      }
+    }
+
+    function enterStep(idx, autoSpeak = true) {
+      currentStepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
+      stepElapsed = 0;
+      render();
+      if (isPlaying && autoSpeak) {
+        runStepSpeechAndAdvance(currentStepIdx);
+      }
+    }
+
+    function tick(timestamp) {
+      if (!lastFrameTimestamp) lastFrameTimestamp = timestamp;
+      const dt = (timestamp - lastFrameTimestamp) / 1000;
+      lastFrameTimestamp = timestamp;
+
+      if (isPlaying) {
+        stepElapsed += dt * playbackSpeed;
+        render();
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function startPlayback() {
+      cancelSpeechExplicitly();
+      if (currentStepIdx >= STEPS.length - 1 && stepElapsed >= STEPS[currentStepIdx].visualDuration) {
+        currentStepIdx = 0;
+        stepElapsed = 0;
+        triggeredSfxKeys.clear();
+      }
+      isPlaying = true;
+      lastFrameTimestamp = null;
+      updatePlayerVisualState();
+      ensureAudioContext();
+      render();
+      runStepSpeechAndAdvance(currentStepIdx);
+    }
+
+    function pausePlayback() {
+      isPlaying = false;
+      cancelSpeechExplicitly();
+      updatePlayerVisualState();
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) pausePlayback();
+      else startPlayback();
+    }
+
+    function jumpToStep(targetIdx) {
+      cancelSpeechExplicitly();
+      triggeredSfxKeys.clear();
+      enterStep(targetIdx, isPlaying);
+    }
+
+    // Event Listeners
+    playerContainer.addEventListener('click', (e) => {
+      if (controlsOverlay.contains(e.target)) return;
+      if (e.target.closest('.end-card-link')) return;
+      togglePlayPause();
+    });
+
+    btnPlayPause.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePlayPause();
+    });
+
+    timelineSlider.addEventListener('input', (e) => {
+      const targetIdx = parseInt(e.target.value, 10) || 0;
+      jumpToStep(targetIdx);
+      revealControlsTemporarily();
+    });
+
+    playerContainer.addEventListener('mousemove', revealControlsTemporarily);
+    playerContainer.addEventListener('touchstart', revealControlsTemporarily, { passive: true });
+    playerContainer.addEventListener('mouseleave', () => {
+      if (isPlaying) {
+        clearTimeout(controlsHideTimeout);
+        playerContainer.classList.remove('show-controls');
+        playerContainer.classList.remove('hide-cursor');
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      updatePlayerVisualState();
+      render();
+      requestAnimationFrame(tick);
+    });
+  </script>
+</body>
+</html>
