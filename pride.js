@@ -32,13 +32,5 @@
     }());
   }
 
-  // Expose so graffiti-intro.js (or anything else) can trigger it
   window.runPride = runPride;
-
-  // Auto-run if the script is loaded standalone
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', runPride);
-  } else {
-    runPride();
-  }
 })();

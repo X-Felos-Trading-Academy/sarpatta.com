@@ -9,18 +9,10 @@
   var STORAGE_KEY = 'sarpatta_intro_seen_v1';
   var AUTO_DISMISS_MS = 2800;
 
-  // Check if already seen
   var seen = false;
   try { seen = localStorage.getItem(STORAGE_KEY) === '1'; } catch (e) {}
   if (seen) return;
 
-  // Respect reduced motion: skip animation, still show briefly? We'll just show without animation
-  var reduced = false;
-  try {
-    reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch (e) {}
-
-  // Inject CSS
   var css = `
     #graffiti-intro{
       position:fixed; inset:0; z-index:9999;
@@ -82,7 +74,6 @@
   style.textContent = css;
   document.head.appendChild(style);
 
-  // Build DOM
   var intro = document.createElement('div');
   intro.id = 'graffiti-intro';
   intro.setAttribute('aria-hidden', 'true');
@@ -100,9 +91,12 @@
 
   function mount() {
     document.body.appendChild(intro);
+
+    // 🔥 Fire confetti alongside the popup
     if (typeof window.runPride === 'function') {
       window.runPride();
     }
+
     var skip = document.getElementById('skip-intro');
 
     function hideIntro() {
