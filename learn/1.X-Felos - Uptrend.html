@@ -137,66 +137,6 @@
     }
 
     /* Scrubbable range slider */
-    .progress-track-wrap {
-      position: relative;
-      width: 100%;
-      height: 16px;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .progress-range {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 4px;
-      border-radius: 999px;
-      background: linear-gradient(
-        to right,
-        #38BDF8 0%,
-        #38BDF8 var(--progress, 0%),
-        rgba(255, 255, 255, 0.35) var(--progress, 0%),
-        rgba(255, 255, 255, 0.35) 100%
-      );
-      outline: none;
-      cursor: pointer;
-      transition: height 0.15s ease;
-    }
-
-    .progress-track-wrap:hover .progress-range {
-      height: 6px;
-    }
-
-    .progress-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-      transform: scale(0);
-      transition: transform 0.15s ease;
-      cursor: pointer;
-    }
-
-    .progress-track-wrap:hover .progress-range::-webkit-slider-thumb,
-    .progress-range:active::-webkit-slider-thumb,
-    .video-player.paused .progress-range::-webkit-slider-thumb {
-      transform: scale(1);
-    }
-
-    .progress-range::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
-      border: none;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-    }
-
     .control-row {
       display: flex;
       align-items: center;
@@ -218,7 +158,9 @@
       transition: opacity 0.15s ease, transform 0.15s ease;
     }
 
-    .icon-btn:hover {
+    .icon-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+    .icon-btn:not(:disabled):hover {
       opacity: 1;
       transform: scale(1.08);
     }
@@ -371,24 +313,10 @@
 
     <!-- Auto-Hiding Bottom Control Bar -->
     <div id="controlsOverlay" class="controls-overlay">
-      <!-- Smooth Scrubbable Range Slider across all 9 steps (0 to 8) -->
-      <div class="progress-track-wrap">
-        <input
-          id="timelineSlider"
-          type="range"
-          min="0"
-          max="8"
-          step="1"
-          value="0"
-          class="progress-range"
-          aria-label="Seek step"
-          style="--progress: 0%;"
-        />
-      </div>
-
       <!-- Minimal Controls Row: Play/Pause Icon + Step Indicator -->
       <div class="control-row">
         <div class="flex items-center gap-3">
+          <button id="prevBtn" class="icon-btn" type="button" aria-label="Previous step" title="Previous step"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM19 5v14l-9.5-7z"/></svg></button>
           <button id="btnPlayPause" class="icon-btn" type="button" aria-label="Play or pause">
             <svg id="iconPlay" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M8 5v14l11-7z" />
@@ -398,6 +326,7 @@
             </svg>
           </button>
 
+          <button id="nextBtn" class="icon-btn" type="button" aria-label="Next step" title="Next step"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
           <span id="stepIndicator" class="step-indicator">1 / 9</span>
         </div>
       </div>
@@ -414,7 +343,8 @@
     const btnPlayPause = document.getElementById('btnPlayPause');
     const iconPlay = document.getElementById('iconPlay');
     const iconPause = document.getElementById('iconPause');
-    const timelineSlider = document.getElementById('timelineSlider');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
     const stepIndicator = document.getElementById('stepIndicator');
 
     // Audio & Speech State
@@ -558,86 +488,152 @@
     const ZOOM_BOS   = { startIdx: 10, endIdx: 34, minP: 38, maxP: 64 };
     const ZOOM_PREV_X = { startIdx: 6, endIdx: 18, minP: 30, maxP: 58 };
 
-    // Exact 9-Step Sequence & Narration
-    const STEPS = [
-      {
-        id: 1,
-        visualDuration: 1.5,
-        silentHold: 2.6,
-        camFrom: { startIdx: 26, endIdx: 42, minP: 46, maxP: 82 },
-        camTo:   FULL_CAM,
-        narration: 'Step one. Zoom out the chart so you can see more candles clearly in the window.'
-      },
-      {
-        id: 2,
-        visualDuration: 1.2,
-        silentHold: 2.6,
-        camFrom: FULL_CAM,
-        camTo:   FULL_CAM,
-        narration: 'Step two. Identify a major high and mark it with a small dot right above the candle high.'
-      },
-      {
-        id: 3,
-        visualDuration: 1.8,
-        silentHold: 3.8,
-        camFrom: FULL_CAM,
-        camTo:   ZOOM_CUR_X,
-        narration: 'Step three. Zoom in to the left of that high to find the minor pullback swing low. When price moves down and breaks below it, draw a horizontal line to the breakdown candle and label the middle x.'
-      },
-      {
-        id: 4,
-        visualDuration: 1.5,
-        silentHold: 3.0,
-        camFrom: ZOOM_CUR_X,
-        camTo:   FULL_CAM,
-        narration: 'Step four. Zoom back out. Now that x has been swept, replace the dot above the high with Higher High, labeled H H.'
-      },
-      {
-        id: 5,
-        visualDuration: 2.2,
-        silentHold: 4.4,
-        camFrom: FULL_CAM,
-        camTo:   ZOOM_BOS,
-        narration: 'Step five. Find the previous high and draw a line to the candle that breaks it with a full body close, labeled B O S. Since an earlier candle only broke with a wick, we shift up to that wicked candle\'s high and confirm B O S on the true body close.'
-      },
-      {
-        id: 6,
-        visualDuration: 1.8,
-        silentHold: 3.8,
-        camFrom: ZOOM_BOS,
-        camTo:   ZOOM_PREV_X,
-        narration: 'Step six. Now repeat the same process for that previous high. Zoom in to its left, find the minor pullback swing low, and draw the x line where price sweeps below it.'
-      },
-      {
-        id: 7,
-        visualDuration: 1.5,
-        silentHold: 2.8,
-        camFrom: ZOOM_PREV_X,
-        camTo:   FULL_CAM,
-        narration: 'Step seven. Zoom out again and label that confirmed previous peak as our earlier Higher High, H H.'
-      },
-      {
-        id: 8,
-        visualDuration: 1.8,
-        silentHold: 3.8,
-        camFrom: FULL_CAM,
-        camTo:   FULL_CAM,
-        narration: 'Step eight. Now that you have two Higher Highs, mark the extreme low between them as Higher Low, H L, and connect H H to H L to H H. This is how you map an uptrend.'
-      },
-      {
-        id: 9,
-        visualDuration: 1.4,
-        silentHold: 5.0,
-        camFrom: FULL_CAM,
-        camTo:   FULL_CAM,
-        narration: 'A video by X-Felos. Subscribe on YouTube at X-Felos Trading for more videos. To learn the complete course with strategies, contact me on Telegram or WhatsApp, or send an email.'
-      }
+    const START = { startIdx: 26, endIdx: 42, minP: 46, maxP: 82 };
+    const steps = [
+      [["Step one.", []],
+       ["Zoom out the chart so you can see more candles clearly in the window.", [], FULL_CAM]],
+      [["Step two. Identify a major high", []],
+       ["and mark it with a small dot right above the candle high.", ["dot36"]]],
+      [["Step three. Zoom in to the left of that high", [], ZOOM_CUR_X],
+       ["to find the minor pullback swing low.", []],
+       ["When price moves down and breaks below it, draw a horizontal line to the breakdown candle,", ["x1"]],
+       ["and label the middle x.", ["x1label"]]],
+      [["Step four. Zoom back out.", [], FULL_CAM],
+       ["Now that x has been swept,", []],
+       ["replace the dot above the high with Higher High, labeled H H.", ["hh36"]]],
+      [["Step five. Find the previous high", ["dot13"], ZOOM_BOS],
+       ["and draw a line to the candle that breaks it", ["seg1"]],
+       ["with a full body close, labeled B O S.", []],
+       ["Since an earlier candle only broke with a wick,", []],
+       ["we shift up to that wicked candle's high,", ["stepUp"]],
+       ["and confirm B O S on the true body close.", ["seg2"]]],
+      [["Step six. Now repeat the same process for that previous high.", []],
+       ["Zoom in to its left,", [], ZOOM_PREV_X],
+       ["find the minor pullback swing low,", []],
+       ["and draw the x line where price sweeps below it.", ["x2"]]],
+      [["Step seven. Zoom out again", [], FULL_CAM],
+       ["and label that confirmed previous peak as our earlier Higher High, H H.", ["hh13"]]],
+      [["Step eight. Now that you have two Higher Highs,", []],
+       ["mark the extreme low between them as Higher Low, H L,", ["hl"]],
+       ["and connect H H to H L", ["leg1"]],
+       ["to H H.", ["leg2"]],
+       ["This is how you map an uptrend.", []]],
+      [["A video by X-Felos.", ["end"]],
+       ["Subscribe on YouTube at X-Felos Trading for more videos.", []],
+       ["To learn the complete course with strategies,", []],
+       ["contact me on Telegram or WhatsApp, or send an email.", []]]
     ];
 
-    let currentStepIdx = 0;
-    let stepElapsed = 0;
-    let isPlaying = false;
-    let lastFrameTimestamp = null;
+    // Playback state
+    let currentStep = 0, currentCue = 0, isPlaying = false;
+    let shown = {};                 // element name -> progress 0..1
+    let currentCamera = { ...START };
+    let cue = null;                 // the phrase now playing
+    let runId = 0;                  // ignores callbacks from cancelled speech
+    let timers = [];
+    
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+    function stopSpeechAndTimers() {
+      runId++;
+      cue = null;
+      timers.forEach(clearTimeout);
+      timers = [];
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playCue() {
+      const id = ++runId;
+      const [text, draws, cam] = steps[currentStep][currentCue];
+      const estimate = Math.max(900, text.split(/\s+/).length * 400);
+      draws.forEach(n => shown[n] = 0);
+      const c = cue = { draws, cam, from: { ...currentCamera }, start: null, spoken: false, drawn: false,
+                        dur: Math.max(600, Math.min(2200, estimate * 0.75)) };
+      const begin = () => {
+        if (id !== runId || c.start !== null) return;
+        c.start = performance.now();
+        if (draws.length && !draws.includes("end")) playTickSfx();
+      };
+      const finish = () => {
+        if (id !== runId || c.spoken) return;
+        begin();
+        c.spoken = true;
+        advance();
+      };
+
+      if (!("speechSynthesis" in window)) { begin(); later(finish, estimate); return; }
+
+      // short delay: some browsers drop speech started right after cancel()
+      later(() => {
+        const u = new SpeechSynthesisUtterance(text);
+        const voice = getSoftMaleVoice();
+        if (voice) u.voice = voice;
+        u.rate = 0.92; u.pitch = 0.9; u.volume = 0.95;
+        u.onstart = begin;
+        u.onend = finish;
+        u.onerror = () => later(finish, estimate);
+        window.__activeUtterance = u;
+        window.speechSynthesis.speak(u);
+        later(begin, 2500);                  // voice never reported a start
+        later(finish, estimate * 2 + 5000);  // voice never reported an end
+      }, 80);
+    }
+
+    function advance() {
+      if (!isPlaying || !cue || !cue.spoken || !cue.drawn) return;
+      const lastCue = currentCue === steps[currentStep].length - 1;
+      const lastStep = currentStep === steps.length - 1;
+      cue = null;
+      timers.forEach(clearTimeout);
+      timers = [];
+      if (!lastCue) { currentCue++; playCue(); }
+      else if (!lastStep) later(() => goToStep(currentStep + 1), 450);
+      else { isPlaying = false; currentCue = 0; updatePlayerVisualState(); }
+    }
+
+    // Apply everything the cues of one step draw, fully
+    function applyStep(i) {
+      steps[i].forEach(([, draws, cam]) => {
+        draws.forEach(n => shown[n] = 1);
+        if (cam) currentCamera = { ...cam };
+      });
+    }
+
+    function goToStep(index) {
+      stopSpeechAndTimers();
+      currentStep = Math.max(0, Math.min(steps.length - 1, index));
+      currentCue = 0;
+      shown = {};
+      currentCamera = { ...START };
+      for (let i = 0; i < currentStep; i++) applyStep(i);
+      if (isPlaying) playCue();
+      else applyStep(currentStep);   // paused: show the finished step
+      updateProgressUI();
+      updatePlayerVisualState();
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) {
+        isPlaying = false;
+        const midStep = cue !== null;
+        stopSpeechAndTimers();
+        if (!midStep) currentCue = 0;
+      } else {
+        isPlaying = true;
+        const finished = currentStep === steps.length - 1 && shown.end === 1 && currentCue === 0;
+        if (finished) goToStep(0);
+        else if (currentCue > 0) playCue();   // resume from the interrupted phrase
+        else goToStep(currentStep);
+      }
+      updatePlayerVisualState();
+    }
+
+    function updateProgressUI() {
+      stepIndicator.textContent = `${currentStep + 1} / ${steps.length}`;
+      prevBtn.disabled = currentStep === 0;
+      nextBtn.disabled = currentStep === steps.length - 1;
+    }
 
     function scheduleHideControls() {
       clearTimeout(controlsHideTimeout);
@@ -700,17 +696,6 @@
 
     window.addEventListener('resize', resizeCanvas);
 
-    function getCameraState() {
-      const step = STEPS[currentStepIdx];
-      const camT = easeInOutCubic(clamp01(stepElapsed / Math.min(1.35, step.visualDuration)));
-      return {
-        startIdx: lerp(step.camFrom.startIdx, step.camTo.startIdx, camT),
-        endIdx:   lerp(step.camFrom.endIdx,   step.camTo.endIdx,   camT),
-        minP:     lerp(step.camFrom.minP,     step.camTo.minP,     camT),
-        maxP:     lerp(step.camFrom.maxP,     step.camTo.maxP,     camT)
-      };
-    }
-
     function drawThinLabel(text, x, y, alpha = 1, align = 'center', baseline = 'middle', fontSize = 12) {
       if (alpha <= 0.01) return;
       ctx.save();
@@ -732,11 +717,16 @@
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
 
-      const step = STEPS[currentStepIdx];
-      const stepNumber = step.id;
-      const localP = clamp01(stepElapsed / step.visualDuration);
+      if (cue && cue.start !== null && !cue.drawn) {
+        const raw = clamp01((performance.now() - cue.start) / cue.dur);
+        const t = easeInOutCubic(raw);
+        cue.draws.forEach(n => shown[n] = t);
+        if (cue.cam) for (const k in cue.cam) currentCamera[k] = lerp(cue.from[k], cue.cam[k], t);
+        if (raw >= 1) { cue.drawn = true; advance(); }
+      }
+      const v = n => shown[n] || 0;
+      const cam = currentCamera;
 
-      const cam = getCameraState();
       const padLeft = width * 0.06;
       const padRight = width * 0.06;
       const padTop = height * 0.11;
@@ -788,344 +778,64 @@
         ctx.fillRect(x - bodyW / 2, bodyTop, bodyW, bodyH);
       }
 
-      // Step 2+: Current High dot -> morphs to 'HH' in Step 4+
-      const curHighIdx = 36;
-      const curHighX = idxToX(curHighIdx);
-      const curHighY = priceToY(candles[curHighIdx].h);
-
-      if (stepNumber >= 2) {
-        if (isPlaying && stepNumber === 2) triggerOnceSfx('dot_cur_high', 740, 0.04, 'sine', 0.05);
-        const dotAppear = stepNumber === 2 ? easeOutCubic(clamp01((localP - 0.15) / 0.5)) : 1;
-        const morphToHH = stepNumber === 4
-          ? easeOutCubic(clamp01((localP - 0.45) / 0.5))
-          : (stepNumber > 4 ? 1 : 0);
-
-        if (morphToHH < 1) {
-          ctx.save();
-          ctx.globalAlpha = dotAppear * (1 - morphToHH);
-          ctx.fillStyle = '#000000';
-          ctx.beginPath();
-          ctx.arc(curHighX, curHighY - 12, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        if (morphToHH > 0) {
-          if (isPlaying && stepNumber === 4) triggerOnceSfx('hh_cur', 880, 0.05, 'sine', 0.06);
-          drawThinLabel('HH', curHighX, curHighY - 13, morphToHH, 'center', 'bottom', 12);
-        }
-      }
-
-      // Step 3+: Minor pullback low 'x' sweep (index 33 to 39)
-      if (stepNumber >= 3) {
-        if (isPlaying && stepNumber === 3) triggerOnceSfx('x_cur_line', 620, 0.05, 'triangle', 0.05);
-        const lineProg = stepNumber === 3 ? easeOutCubic(clamp01((localP - 0.35) / 0.55)) : 1;
-        const x1 = idxToX(33);
-        const x2 = idxToX(39);
-        const ySweep = priceToY(candles[33].l);
-        const curX2 = lerp(x1, x2, lineProg);
-
+      const line = (x1, y1, x2, y2, p, width = 1.25, dash = []) => {
+        if (!p) return;
         ctx.save();
         ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
         ctx.beginPath();
-        ctx.moveTo(x1, ySweep);
-        ctx.lineTo(curX2, ySweep);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(lerp(x1, x2, p), lerp(y1, y2, p));
         ctx.stroke();
         ctx.restore();
-
-        if (lineProg > 0.4) {
-          const labelAlpha = easeOutCubic((lineProg - 0.4) / 0.6);
-          drawThinLabel('x', (x1 + x2) / 2, ySweep + 10, labelAlpha, 'center', 'top', 12);
-        }
-      }
-
-      // Step 5+: Previous High -> Wick Shift -> Body Close 'BOS'
-      if (stepNumber >= 5) {
-        if (isPlaying && stepNumber === 5) triggerOnceSfx('bos_line_1', 560, 0.05, 'sine', 0.05);
-        const prevHighIdx = 13;
-        const wickIdx = 27;
-        const bcIdx = 30;
-
-        const yPrevHigh = priceToY(candles[prevHighIdx].h);
-        const yWickHigh = priceToY(candles[wickIdx].h);
-
-        const xStart = idxToX(prevHighIdx);
-        const xWick = idxToX(wickIdx);
-        const xBC = idxToX(bcIdx);
-
-        const seg1Prog = stepNumber === 5 ? easeOutCubic(clamp01((localP - 0.1) / 0.35)) : 1;
-        const curSeg1X = lerp(xStart, xWick, seg1Prog);
-
-        ctx.save();
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(xStart, yPrevHigh);
-        ctx.lineTo(curSeg1X, yPrevHigh);
-        ctx.stroke();
-        ctx.restore();
-
-        const stepUpProg = stepNumber === 5 ? easeOutCubic(clamp01((localP - 0.45) / 0.2)) : 1;
-        if (stepUpProg > 0) {
-          if (isPlaying && stepNumber === 5) triggerOnceSfx('wick_shift', 680, 0.04, 'sine', 0.05);
-          const curStepY = lerp(yPrevHigh, yWickHigh, stepUpProg);
-          ctx.save();
-          ctx.strokeStyle = '#111111';
-          ctx.lineWidth = 1.25;
-          ctx.setLineDash([2.5, 2.5]);
-          ctx.beginPath();
-          ctx.moveTo(xWick, yPrevHigh);
-          ctx.lineTo(xWick, curStepY);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        const seg2Prog = stepNumber === 5 ? easeOutCubic(clamp01((localP - 0.65) / 0.35)) : 1;
-        if (seg2Prog > 0) {
-          if (isPlaying && stepNumber === 5) triggerOnceSfx('bos_confirm', 820, 0.05, 'triangle', 0.06);
-          const curSeg2X = lerp(xWick, xBC, seg2Prog);
-          ctx.save();
-          ctx.strokeStyle = '#111111';
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          ctx.moveTo(xWick, yWickHigh);
-          ctx.lineTo(curSeg2X, yWickHigh);
-          ctx.stroke();
-          ctx.restore();
-
-          if (seg2Prog > 0.35) {
-            const bosAlpha = easeOutCubic((seg2Prog - 0.35) / 0.65);
-            drawThinLabel('BOS', (xStart + xBC) / 2, yWickHigh - 7, bosAlpha, 'center', 'bottom', 12);
-          }
-        }
-      }
-
-      // Step 5+: Previous High dot -> morphs to 'HH' in Step 7+
-      const prevHighX = idxToX(13);
-      const prevHighY = priceToY(candles[13].h);
-
-      if (stepNumber >= 5) {
-        const dotAppear = stepNumber === 5 ? easeOutCubic(clamp01(localP / 0.25)) : 1;
-        const morphPrevHH = stepNumber === 7
-          ? easeOutCubic(clamp01((localP - 0.45) / 0.5))
-          : (stepNumber > 7 ? 1 : 0);
-
-        if (morphPrevHH < 1) {
-          ctx.save();
-          ctx.globalAlpha = dotAppear * (1 - morphPrevHH);
-          ctx.fillStyle = '#000000';
-          ctx.beginPath();
-          ctx.arc(prevHighX, prevHighY - 12, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        if (morphPrevHH > 0) {
-          if (isPlaying && stepNumber === 7) triggerOnceSfx('hh_prev', 880, 0.05, 'sine', 0.06);
-          drawThinLabel('HH', prevHighX, prevHighY - 13, morphPrevHH, 'center', 'bottom', 12);
-        }
-      }
-
-      // Step 6+: Previous High minor pullback low 'x' sweep (index 10 to 15)
-      if (stepNumber >= 6) {
-        if (isPlaying && stepNumber === 6) triggerOnceSfx('x_prev_line', 620, 0.05, 'triangle', 0.05);
-        const lineProg = stepNumber === 6 ? easeOutCubic(clamp01((localP - 0.35) / 0.55)) : 1;
-        const x1 = idxToX(10);
-        const x2 = idxToX(15);
-        const ySweep = priceToY(candles[10].l);
-        const curX2 = lerp(x1, x2, lineProg);
-
-        ctx.save();
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(x1, ySweep);
-        ctx.lineTo(curX2, ySweep);
-        ctx.stroke();
-        ctx.restore();
-
-        if (lineProg > 0.4) {
-          const labelAlpha = easeOutCubic((lineProg - 0.4) / 0.6);
-          drawThinLabel('x', (x1 + x2) / 2, ySweep + 10, labelAlpha, 'center', 'top', 12);
-        }
-      }
-
-      // Step 8+: Mark HL (index 22) and connect HH -> HL -> HH
-      if (stepNumber >= 8) {
-        if (isPlaying && stepNumber === 8) triggerOnceSfx('trend_connect', 760, 0.06, 'sine', 0.06);
-        const p1 = { x: idxToX(13), y: priceToY(candles[13].h) };
-        const p2 = { x: idxToX(22), y: priceToY(candles[22].l) };
-        const p3 = { x: idxToX(36), y: priceToY(candles[36].h) };
-
-        const leg1 = stepNumber === 8 ? easeOutCubic(clamp01(localP / 0.48)) : 1;
-        const curP2X = lerp(p1.x, p2.x, leg1);
-        const curP2Y = lerp(p1.y, p2.y, leg1);
-
-        ctx.save();
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 1.45;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(curP2X, curP2Y);
-        ctx.stroke();
-        ctx.restore();
-
-        if (leg1 > 0.55) {
-          const hlAlpha = easeOutCubic((leg1 - 0.55) / 0.45);
-          drawThinLabel('HL', p2.x, p2.y + 14, hlAlpha, 'center', 'top', 12);
-        }
-
-        const leg2 = stepNumber === 8 ? easeOutCubic(clamp01((localP - 0.48) / 0.52)) : 1;
-        if (leg2 > 0) {
-          if (isPlaying && stepNumber === 8) triggerOnceSfx('trend_connect_2', 920, 0.06, 'sine', 0.06);
-          const curP3X = lerp(p2.x, p3.x, leg2);
-          const curP3Y = lerp(p2.y, p3.y, leg2);
-
-          ctx.save();
-          ctx.strokeStyle = '#111111';
-          ctx.lineWidth = 1.45;
-          ctx.beginPath();
-          ctx.moveTo(p2.x, p2.y);
-          ctx.lineTo(curP3X, curP3Y);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Step 9: Smoothly fade canvas to pure white and show HTML End Card overlay
-      if (stepNumber === 9) {
-        const fadeOutChart = easeInOutCubic(clamp01(localP / 0.55));
-        ctx.save();
-        ctx.fillStyle = `rgba(255, 255, 255, ${fadeOutChart})`;
-        ctx.fillRect(0, 0, width, height);
-        ctx.restore();
-
-        endCardOverlay.classList.add('visible');
-        endCardOverlay.setAttribute('aria-hidden', 'false');
-      } else {
-        endCardOverlay.classList.remove('visible');
-        endCardOverlay.setAttribute('aria-hidden', 'true');
-      }
-
-      updateHUD();
-    }
-
-    function updateHUD() {
-      const stepNum = currentStepIdx + 1;
-      stepIndicator.textContent = `${stepNum} / ${STEPS.length}`;
-      timelineSlider.value = String(currentStepIdx);
-      const fillPct = (currentStepIdx / (STEPS.length - 1)) * 100;
-      timelineSlider.style.setProperty('--progress', `${fillPct.toFixed(2)}%`);
-    }
-
-    function runStepSpeechAndAdvance(stepIdx) {
-      clearSpeechTimers();
-      const mySession = ++speechSessionId;
-      const step = STEPS[stepIdx];
-
-      const scheduleNextStep = (delayMs) => {
-        advanceTimeoutId = setTimeout(() => {
-          if (!isPlaying || mySession !== speechSessionId) return;
-          if (currentStepIdx < STEPS.length - 1) {
-            enterStep(currentStepIdx + 1, true);
-          } else {
-            pausePlayback();
-          }
-        }, delayMs);
       };
+      const X = idxToX;
+      const H = i => priceToY(candles[i].h);
+      const L = i => priceToY(candles[i].l);
+      const dot = (i, a) => {
+        if (a <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#000000';
+        ctx.beginPath();
+        ctx.arc(X(i), H(i) - 12, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      // current high: dot, then HH
+      dot(36, v('dot36') * (1 - v('hh36')));
+      drawThinLabel('HH', X(36), H(36) - 13, v('hh36'), 'center', 'bottom');
+      // minor low sweeps (x)
+      line(X(33), L(33), X(39), L(33), v('x1'));
+      drawThinLabel('x', (X(33) + X(39)) / 2, L(33) + 10, v('x1label'), 'center', 'top');
+      line(X(10), L(10), X(15), L(10), v('x2'));
+      drawThinLabel('x', (X(10) + X(15)) / 2, L(10) + 10, clamp01((v('x2') - 0.5) * 2), 'center', 'top');
+      // previous high: wick shift, then body-close BOS
+      line(X(13), H(13), X(27), H(13), v('seg1'));
+      line(X(27), H(13), X(27), H(27), v('stepUp'), 1.25, [2.5, 2.5]);
+      line(X(27), H(27), X(30), H(27), v('seg2'));
+      drawThinLabel('BOS', (X(13) + X(30)) / 2, H(27) - 7, clamp01((v('seg2') - 0.5) * 2), 'center', 'bottom');
+      dot(13, v('dot13') * (1 - v('hh13')));
+      drawThinLabel('HH', X(13), H(13) - 13, v('hh13'), 'center', 'bottom');
+      // HH -> HL -> HH
+      drawThinLabel('HL', X(22), L(22) + 14, v('hl'), 'center', 'top');
+      line(X(13), H(13), X(22), L(22), v('leg1'), 1.45);
+      line(X(22), L(22), X(36), H(36), v('leg2'), 1.45);
 
-      if (!voiceoverEnabled || !('speechSynthesis' in window)) {
-        const silentWaitMs = ((step.visualDuration + step.silentHold) / playbackSpeed) * 1000;
-        scheduleNextStep(silentWaitMs);
-        return;
+      // Outro: fade the chart and show the end card
+      const showEnd = v('end') > 0;
+      if (showEnd) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${v('end')})`;
+        ctx.fillRect(0, 0, width, height);
       }
-
-      try {
-        const utterance = new SpeechSynthesisUtterance(step.narration);
-        window.__activeUtterance = utterance;
-
-        const selectedVoice = getSoftMaleVoice();
-        if (selectedVoice) utterance.voice = selectedVoice;
-        utterance.rate = 0.92;
-        utterance.pitch = 0.90;
-        utterance.volume = 0.95;
-
-        let finished = false;
-        const onSpeechComplete = () => {
-          if (finished || mySession !== speechSessionId) return;
-          finished = true;
-          clearSpeechTimers();
-          window.__activeUtterance = null;
-          if (isPlaying) {
-            scheduleNextStep(450);
-          }
-        };
-
-        utterance.onend = onSpeechComplete;
-        utterance.onerror = onSpeechComplete;
-
-        const maxFallbackMs = Math.max(9500, (step.narration.length * 100) / playbackSpeed + 4000);
-        fallbackTimeoutId = setTimeout(onSpeechComplete, maxFallbackMs);
-
-        window.speechSynthesis.speak(utterance);
-      } catch (e) {
-        scheduleNextStep(((step.visualDuration + step.silentHold) / playbackSpeed) * 1000);
-      }
+      endCardOverlay.classList.toggle('visible', showEnd);
+      endCardOverlay.setAttribute('aria-hidden', String(!showEnd));
     }
 
-    function enterStep(idx, autoSpeak = true) {
-      currentStepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
-      stepElapsed = 0;
+    function tick() {
       render();
-      if (isPlaying && autoSpeak) {
-        runStepSpeechAndAdvance(currentStepIdx);
-      }
-    }
-
-    function tick(timestamp) {
-      if (!lastFrameTimestamp) lastFrameTimestamp = timestamp;
-      const dt = (timestamp - lastFrameTimestamp) / 1000;
-      lastFrameTimestamp = timestamp;
-
-      if (isPlaying) {
-        stepElapsed += dt * playbackSpeed;
-        render();
-      }
-
       requestAnimationFrame(tick);
-    }
-
-    function startPlayback() {
-      cancelSpeechExplicitly();
-      if (currentStepIdx >= STEPS.length - 1 && stepElapsed >= STEPS[currentStepIdx].visualDuration) {
-        currentStepIdx = 0;
-        stepElapsed = 0;
-        triggeredSfxKeys.clear();
-      }
-      isPlaying = true;
-      lastFrameTimestamp = null;
-      updatePlayerVisualState();
-      ensureAudioContext();
-      render();
-      runStepSpeechAndAdvance(currentStepIdx);
-    }
-
-    function pausePlayback() {
-      isPlaying = false;
-      cancelSpeechExplicitly();
-      updatePlayerVisualState();
-    }
-
-    function togglePlayPause() {
-      if (isPlaying) pausePlayback();
-      else startPlayback();
-    }
-
-    function jumpToStep(targetIdx) {
-      cancelSpeechExplicitly();
-      triggeredSfxKeys.clear();
-      enterStep(targetIdx, isPlaying);
     }
 
     // Event Listeners
@@ -1140,11 +850,8 @@
       togglePlayPause();
     });
 
-    timelineSlider.addEventListener('input', (e) => {
-      const targetIdx = parseInt(e.target.value, 10) || 0;
-      jumpToStep(targetIdx);
-      revealControlsTemporarily();
-    });
+    prevBtn.addEventListener('click', () => { goToStep(currentStep - 1); revealControlsTemporarily(); });
+    nextBtn.addEventListener('click', () => { goToStep(currentStep + 1); revealControlsTemporarily(); });
 
     playerContainer.addEventListener('mousemove', revealControlsTemporarily);
     playerContainer.addEventListener('touchstart', revealControlsTemporarily, { passive: true });
@@ -1157,16 +864,14 @@
     });
 
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        togglePlayPause();
-      }
+      if (e.code === 'Space' && !e.target.closest('button, a')) { e.preventDefault(); togglePlayPause(); }
+      if (e.code === 'ArrowLeft') goToStep(currentStep - 1);
+      if (e.code === 'ArrowRight') goToStep(currentStep + 1);
     });
 
     window.addEventListener('load', () => {
       resizeCanvas();
-      updatePlayerVisualState();
-      render();
+      goToStep(0);
       requestAnimationFrame(tick);
     });
   </script>
