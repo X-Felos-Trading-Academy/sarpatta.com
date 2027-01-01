@@ -148,7 +148,9 @@
     document.body.appendChild(intro);
 
     // 5s confetti alongside popup
-    if (typeof window.runPride === 'function') {
+    if (typeof window.runPrideWhenReady === 'function') {
+      window.runPrideWhenReady();
+    } else if (typeof window.runPride === 'function') {
       window.runPride();
     }
 
