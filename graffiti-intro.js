@@ -92,7 +92,7 @@
   function mount() {
     document.body.appendChild(intro);
 
-    // 🔥 Fire confetti alongside the popup
+    // Fire 5s confetti alongside the popup
     if (typeof window.runPride === 'function') {
       window.runPride();
     }

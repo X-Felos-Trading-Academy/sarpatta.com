@@ -1,5 +1,5 @@
 /*!
- * pride.js — Confetti burst triggered alongside the first-visit popup
+ * pride.js — 5s confetti burst triggered alongside the first-visit popup
  */
 (function () {
   'use strict';
@@ -7,7 +7,7 @@
   function runPride() {
     if (typeof confetti !== 'function') return;
 
-    var end = Date.now() + (15 * 1000);
+    var end = Date.now() + (5 * 1000); // 5 seconds
     var colors = ['#bb0000', '#ffffff'];
 
     (function frame() {
