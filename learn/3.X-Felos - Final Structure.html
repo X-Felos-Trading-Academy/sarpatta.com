@@ -137,67 +137,6 @@
       pointer-events: auto;
     }
 
-    /* Scrubbable range slider */
-    .progress-track-wrap {
-      position: relative;
-      width: 100%;
-      height: 16px;
-      display: flex;
-      align-items: center;
-      cursor: pointer;
-    }
-
-    .progress-range {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 4px;
-      border-radius: 999px;
-      background: linear-gradient(
-        to right,
-        #38BDF8 0%,
-        #38BDF8 var(--progress, 0%),
-        rgba(255, 255, 255, 0.35) var(--progress, 0%),
-        rgba(255, 255, 255, 0.35) 100%
-      );
-      outline: none;
-      cursor: pointer;
-      transition: height 0.15s ease;
-    }
-
-    .progress-track-wrap:hover .progress-range {
-      height: 6px;
-    }
-
-    .progress-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-      transform: scale(0);
-      transition: transform 0.15s ease;
-      cursor: pointer;
-    }
-
-    .progress-track-wrap:hover .progress-range::-webkit-slider-thumb,
-    .progress-range:active::-webkit-slider-thumb,
-    .video-player.paused .progress-range::-webkit-slider-thumb {
-      transform: scale(1);
-    }
-
-    .progress-range::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
-      border: none;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-      cursor: pointer;
-    }
-
     .control-row {
       display: flex;
       align-items: center;
@@ -219,7 +158,13 @@
       transition: opacity 0.15s ease, transform 0.15s ease;
     }
 
-    .icon-btn:hover {
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+    }
+
+    .icon-btn:not(:disabled):hover {
       opacity: 1;
       transform: scale(1.08);
     }
@@ -372,24 +317,10 @@
 
     <!-- Auto-Hiding Bottom Control Bar -->
     <div id="controlsOverlay" class="controls-overlay">
-      <!-- Smooth Scrubbable Range Slider across all 8 steps (0 to 7) -->
-      <div class="progress-track-wrap">
-        <input
-          id="progressSlider"
-          type="range"
-          min="0"
-          max="7"
-          step="1"
-          value="0"
-          class="progress-range"
-          aria-label="Seek timeline"
-          style="--progress: 0%;"
-        />
-      </div>
-
       <!-- Minimal Controls Row: Play/Pause Icon + Step Indicator -->
       <div class="control-row">
         <div class="flex items-center gap-3">
+          <button id="prevBtn" class="icon-btn" type="button" aria-label="Previous step" title="Previous step"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM19 5v14l-9.5-7z"/></svg></button>
           <button id="playPauseBtn" class="icon-btn" type="button" aria-label="Play or pause">
             <svg id="playIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
               <path d="M8 5v14l11-7z" />
@@ -399,6 +330,7 @@
             </svg>
           </button>
 
+          <button id="nextBtn" class="icon-btn" type="button" aria-label="Next step" title="Next step"><svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z"/></svg></button>
           <span id="stepIndicator" class="step-indicator">1 / 8</span>
         </div>
       </div>
@@ -415,7 +347,8 @@
     const playPauseBtn = document.getElementById("playPauseBtn");
     const playIcon = document.getElementById("playIcon");
     const pauseIcon = document.getElementById("pauseIcon");
-    const progressSlider = document.getElementById("progressSlider");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
     const stepIndicator = document.getElementById("stepIndicator");
 
     // Exact Color Palette
@@ -463,96 +396,173 @@
       { o: 78, h: 88, l: 77, c: 86 }  // 34: Bull -> HH_new2 (high 88)
     ];
 
+    // Each step is a list of cues: [spoken phrase, what it draws, camera move].
+    // A drawing starts when its phrase starts, and the next phrase waits for both.
+    const WIDE = { scale: 1.0, centerX: 17.0, centerY: 65 };
     const steps = [
-      {
-        title: "Full Market Structure Overview",
-        narration:
-          "Now let us put everything together in one complete market structure example showing an uptrend, a downtrend, and how both trends reverse.",
-        camera: { scale: 1.0, centerX: 17.0, centerY: 65 },
-        animDuration: 1100
-      },
-      {
-        title: "Map the Uptrend (HH & HL)",
-        narration:
-          "First, map the uptrend cleanly by connecting successive Higher Highs and Higher Lows.",
-        camera: { scale: 1.48, centerX: 6.5, centerY: 69 },
-        animDuration: 1400
-      },
-      {
-        title: "Uptrend Reversal: Break of Recent HL (CHOCH)",
-        narration:
-          "An uptrend changes when the most recent Higher Low is broken. Draw a horizontal line across that break and mark it CHOCH.",
-        camera: { scale: 1.65, centerX: 12.5, centerY: 76 },
-        animDuration: 1300
-      },
-      {
-        title: "Bearish Continuation: Next Break is BOS",
-        narration:
-          "Price then forms a Lower High and drops to break the new low. That next break is marked BOS, confirming the new downtrend.",
-        camera: { scale: 1.55, centerX: 18.0, centerY: 62 },
-        animDuration: 1400
-      },
-      {
-        title: "Downtrend Reversal: Break of Recent LH (CHOCH)",
-        narration:
-          "Likewise, a downtrend changes when the most recent Lower High is broken. Draw a horizontal line across that breakout and mark it CHOCH.",
-        camera: { scale: 1.65, centerX: 25.5, centerY: 51 },
-        animDuration: 1300
-      },
-      {
-        title: "Bullish Continuation: Next Break is BOS",
-        narration:
-          "Price pulls back to form a Higher Low and pushes higher to break the new peak, giving us our bullish BOS.",
-        camera: { scale: 1.6, centerX: 30.5, centerY: 68 },
-        animDuration: 1400
-      },
-      {
-        title: "Zoom Out for Complete Structure View",
-        narration:
-          "Zooming back out, you can see the entire market structure cycle clearly mapped from uptrend to downtrend and back again.",
-        camera: { scale: 1.0, centerX: 17.0, centerY: 65 },
-        animDuration: 1200
-      },
-      {
-        title: "Outro",
-        narration:
-          "Thank you for watching. A video by X-Felos. Watch more videos on YouTube at X-Felos Trading. To learn the complete course with strategies, contact me on Telegram or WhatsApp at plus one, six one four, five four six, six one three zero, or email jay x felos at gmail dot com.",
-        camera: { scale: 1.0, centerX: 17.0, centerY: 65 },
-        animDuration: 1400
-      }
+      [["Now let us put everything together in one complete market structure example,", [], WIDE],
+       ["showing an uptrend, a downtrend, and how both trends reverse.", []]],
+      [["First, map the uptrend cleanly", [], { scale: 1.48, centerX: 6.5, centerY: 69 }],
+       ["by connecting successive Higher Highs and Higher Lows.", ["up"]]],
+      [["An uptrend changes when the most recent Higher Low is broken.", [], { scale: 1.65, centerX: 12.5, centerY: 76 }],
+       ["Draw a horizontal line across that break,", ["choch1"]],
+       ["and mark it CHOCH.", ["choch1Label"]]],
+      [["Price then forms a Lower High,", ["down1"], { scale: 1.55, centerX: 18.0, centerY: 62 }],
+       ["and drops to break the new low.", ["down2"]],
+       ["That next break is marked B O S,", ["bos1"]],
+       ["confirming the new downtrend.", ["down3"]]],
+      [["Likewise, a downtrend changes when the most recent Lower High is broken.", [], { scale: 1.65, centerX: 25.5, centerY: 51 }],
+       ["Draw a horizontal line across that breakout,", ["choch2"]],
+       ["and mark it CHOCH.", ["choch2Label"]]],
+      [["Price pulls back to form a Higher Low,", ["new1"], { scale: 1.6, centerX: 30.5, centerY: 68 }],
+       ["and pushes higher to break the new peak,", ["new2"]],
+       ["giving us our bullish B O S.", ["bos2"]]],
+      [["Zooming back out,", [], WIDE],
+       ["you can see the entire market structure cycle clearly mapped from uptrend to downtrend and back again.", []]],
+      [["Thank you for watching.", []],
+       ["A video by X-Felos.", ["end"]],
+       ["Watch more videos on YouTube at X-Felos Trading.", []],
+       ["To learn the complete course with strategies,", []],
+       ["contact me on Telegram or WhatsApp at plus one, six one four, five four six, six one three zero,", []],
+       ["or email jay x felos at gmail dot com.", []]]
     ];
 
-    // Playback & Audio State
-    let currentStep = 0;
-    let isPlaying = false;
-    const voiceEnabled = true;
-    const sfxEnabled = true;
-    let stepStartTime = 0;
-    let stepAnimProgress = 0;
-    let prevCamera = { ...steps[0].camera };
-    let currentCamera = { ...steps[0].camera };
-    let nextStepTimeout = null;
-    let speechFinishedForStep = false;
-    let animFinishedForStep = false;
-    let sfxPlayedForStep = false;
+    // Playback state
+    let currentStep = 0, currentCue = 0, isPlaying = false;
+    let shown = {};                 // element name -> progress 0..1
+    let currentCamera = { ...WIDE };
+    let cue = null;                 // the phrase now playing
+    let runId = 0;                  // ignores callbacks from cancelled speech
+    let timers = [];
     let controlsHideTimeout = null;
-
     window.__activeUtterance = null;
-    let audioCtx = null;
 
     function getSoftMaleVoice() {
       const voices = window.speechSynthesis.getVoices();
-      const enVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
-      const femaleRe = /Female|Zira|Samantha|Victoria|Karen|Moira|Tessa|Fiona|Veena|Jenny|Aria|Hazel|Susan|Catherine|Linda|Laura|Emily|Sarah|Emma|Amy|Joanna|Salli|Kimberly|Kendra|Ivy|Nicole|Raveena|Aditi|Neerja/i;
-      const maleRe = /\bMale\b|Daniel|Alex|David|Mark|Guy|Arthur|George|Ryan|Brian|Matthew|Justin|Joey|Russell|James|Thomas|Oliver|Harry|Noah|Liam|Aaron|Fred|Bruce|Ralph|Rishi|Prabhat/i;
-      return enVoices.find(v => maleRe.test(v.name) && !femaleRe.test(v.name)) || enVoices.find(v => !femaleRe.test(v.name)) || enVoices[0] || voices[0];
+      const en = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+      const female = /Female|Zira|Samantha|Victoria|Karen|Moira|Tessa|Fiona|Veena|Jenny|Aria|Hazel|Susan/i;
+      const male = /\bMale\b|Daniel|Alex|David|Mark|Guy|Arthur|George|Ryan|Rishi|Prabhat/i;
+      return en.find(v => male.test(v.name) && !female.test(v.name)) || en.find(v => !female.test(v.name)) || en[0] || voices[0];
+    }
+
+    let audioCtx = null;
+    function playClickSfx(freq = 620) {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+        const t = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.04, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(t + 0.05);
+      } catch (e) {}
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+    function stopSpeechAndTimers() {
+      runId++;
+      cue = null;
+      timers.forEach(clearTimeout);
+      timers = [];
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playCue() {
+      const id = ++runId;
+      const [text, draws, cam] = steps[currentStep][currentCue];
+      const estimate = Math.max(900, text.split(/\s+/).length * 400);
+      draws.forEach(n => shown[n] = 0);
+      const c = cue = { draws, cam, from: { ...currentCamera }, start: null, spoken: false, drawn: false,
+                        dur: Math.max(600, Math.min(2200, estimate * 0.75)) };
+      const begin = () => {
+        if (id !== runId || c.start !== null) return;
+        c.start = performance.now();
+        if (draws.length && !draws.includes("end")) playClickSfx();
+      };
+      const finish = () => {
+        if (id !== runId || c.spoken) return;
+        begin();
+        c.spoken = true;
+        advance();
+      };
+
+      if (!("speechSynthesis" in window)) { begin(); later(finish, estimate); return; }
+
+      // short delay: some browsers drop speech started right after cancel()
+      later(() => {
+        const u = new SpeechSynthesisUtterance(text);
+        const voice = getSoftMaleVoice();
+        if (voice) u.voice = voice;
+        u.rate = 0.92; u.pitch = 0.9; u.volume = 0.95;
+        u.onstart = begin;
+        u.onend = finish;
+        u.onerror = () => later(finish, estimate);
+        window.__activeUtterance = u;
+        window.speechSynthesis.speak(u);
+        later(begin, 2500);                  // voice never reported a start
+        later(finish, estimate * 2 + 5000);  // voice never reported an end
+      }, 80);
+    }
+
+    function advance() {
+      if (!isPlaying || !cue || !cue.spoken || !cue.drawn) return;
+      const lastCue = currentCue === steps[currentStep].length - 1;
+      const lastStep = currentStep === steps.length - 1;
+      cue = null;
+      timers.forEach(clearTimeout);
+      timers = [];
+      if (!lastCue) { currentCue++; playCue(); }
+      else if (!lastStep) later(() => goToStep(currentStep + 1), 450);
+      else { isPlaying = false; currentCue = 0; updatePlayerVisualState(); }
+    }
+
+    // Apply everything the cues of one step draw, fully
+    function applyStep(i) {
+      steps[i].forEach(([, draws, cam]) => {
+        draws.forEach(n => shown[n] = 1);
+        if (cam) currentCamera = { ...cam };
+      });
+    }
+
+    function goToStep(index) {
+      stopSpeechAndTimers();
+      currentStep = Math.max(0, Math.min(steps.length - 1, index));
+      currentCue = 0;
+      shown = {};
+      currentCamera = { ...WIDE };
+      for (let i = 0; i < currentStep; i++) applyStep(i);
+      if (isPlaying) playCue();
+      else applyStep(currentStep);   // paused: show the finished step
+      updateProgressUI();
+      updatePlayerVisualState();
+    }
+
+    function togglePlayPause() {
+      if (isPlaying) {
+        isPlaying = false;
+        const midStep = cue !== null;
+        stopSpeechAndTimers();
+        if (!midStep) currentCue = 0;
+      } else {
+        isPlaying = true;
+        const finished = currentStep === steps.length - 1 && shown.end === 1 && currentCue === 0;
+        if (finished) goToStep(0);
+        else if (currentCue > 0) playCue();   // resume from the interrupted phrase
+        else goToStep(currentStep);
+      }
+      updatePlayerVisualState();
     }
 
     function updateProgressUI() {
-      progressSlider.value = String(currentStep);
-      const pct = (currentStep / (steps.length - 1)) * 100;
-      progressSlider.style.setProperty("--progress", `${pct.toFixed(2)}%`);
       stepIndicator.textContent = `${currentStep + 1} / ${steps.length}`;
+      prevBtn.disabled = currentStep === 0;
+      nextBtn.disabled = currentStep === steps.length - 1;
     }
 
     function scheduleHideControls() {
@@ -587,134 +597,7 @@
       }
     }
 
-    function playClickSfx(freq = 620, duration = 0.045) {
-      if (!sfxEnabled) return;
-      try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + duration);
-
-        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-
-    function easeInOutCubic(t) {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
-
-    function stopSpeechAndTimers() {
-      clearTimeout(nextStepTimeout);
-      nextStepTimeout = null;
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-      window.__activeUtterance = null;
-    }
-
-    function tryAdvanceAfterStep() {
-      if (!isPlaying) return;
-      if (!animFinishedForStep || !speechFinishedForStep) return;
-
-      clearTimeout(nextStepTimeout);
-      nextStepTimeout = setTimeout(() => {
-        if (!isPlaying) return;
-        if (currentStep < steps.length - 1) {
-          goToStep(currentStep + 1, true);
-        } else {
-          isPlaying = false;
-          updatePlayerVisualState();
-        }
-      }, 450);
-    }
-
-    function speakStep(text) {
-      speechFinishedForStep = false;
-      if (!voiceEnabled || !("speechSynthesis" in window)) {
-        speechFinishedForStep = true;
-        tryAdvanceAfterStep();
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      window.__activeUtterance = utterance;
-
-      const selectedVoice = getSoftMaleVoice();
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
-      }
-
-      utterance.rate = 0.92;
-      utterance.pitch = 0.90;
-      utterance.volume = 0.95;
-
-      utterance.onend = () => {
-        speechFinishedForStep = true;
-        tryAdvanceAfterStep();
-      };
-
-      utterance.onerror = () => {
-        speechFinishedForStep = true;
-        tryAdvanceAfterStep();
-      };
-
-      window.speechSynthesis.speak(utterance);
-    }
-
-    function goToStep(index, autoPlay = isPlaying) {
-      stopSpeechAndTimers();
-      prevCamera = { ...currentCamera };
-      currentStep = Math.max(0, Math.min(steps.length - 1, index));
-      stepStartTime = performance.now();
-      stepAnimProgress = 0;
-      animFinishedForStep = false;
-      speechFinishedForStep = false;
-      sfxPlayedForStep = false;
-
-      if (autoPlay) {
-        isPlaying = true;
-        speakStep(steps[currentStep].narration);
-      } else {
-        stepAnimProgress = 1;
-        currentCamera = { ...steps[currentStep].camera };
-        animFinishedForStep = true;
-        speechFinishedForStep = true;
-      }
-
-      updatePlayerVisualState();
-      updateProgressUI();
-    }
-
-    function togglePlayPause() {
-      if (isPlaying) {
-        isPlaying = false;
-        stopSpeechAndTimers();
-        updatePlayerVisualState();
-      } else {
-        if (currentStep === steps.length - 1 && animFinishedForStep) {
-          goToStep(0, true);
-        } else {
-          goToStep(currentStep, true);
-        }
-      }
-    }
-
-    function dataToScreen(index, price, cam) {
+function dataToScreen(index, price, cam) {
       const W = canvas.width;
       const H = canvas.height;
       const baseSpanX = 36;
@@ -782,36 +665,18 @@
     }
 
     function render(now) {
-      const step = steps[currentStep];
-      if (isPlaying && !animFinishedForStep) {
-        const elapsed = now - stepStartTime;
-        const rawT = Math.min(1, elapsed / step.animDuration);
-        stepAnimProgress = easeInOutCubic(rawT);
-
-        currentCamera.scale =
-          prevCamera.scale + (step.camera.scale - prevCamera.scale) * stepAnimProgress;
-        currentCamera.centerX =
-          prevCamera.centerX + (step.camera.centerX - prevCamera.centerX) * stepAnimProgress;
-        currentCamera.centerY =
-          prevCamera.centerY + (step.camera.centerY - prevCamera.centerY) * stepAnimProgress;
-
-        if (!sfxPlayedForStep && rawT >= 0.35 && currentStep >= 1 && currentStep <= 5) {
-          sfxPlayedForStep = true;
-          playClickSfx(580 + currentStep * 35);
-        }
-
-        if (rawT >= 1) {
-          animFinishedForStep = true;
-          tryAdvanceAfterStep();
-        }
+      if (cue && cue.start !== null && !cue.drawn) {
+        const raw = Math.min(1, (now - cue.start) / cue.dur);
+        const t = easeInOutCubic(raw);
+        cue.draws.forEach(n => shown[n] = t);
+        if (cue.cam) for (const k in cue.cam) currentCamera[k] = cue.from[k] + (cue.cam[k] - cue.from[k]) * t;
+        if (raw >= 1) { cue.drawn = true; advance(); }
       }
+      const v = n => shown[n] || 0;
 
-      // Pure white background
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Outro fade on Step 8 (index 7)
-      const outroFade = currentStep === 7 ? Math.max(0, 1 - stepAnimProgress * 1.4) : 1;
+      const outroFade = 1 - v("end");
 
       if (outroFade > 0.01) {
         ctx.save();
@@ -863,96 +728,43 @@
         const bosBullBreak = dataToScreen(33, 76, currentCamera);
         const hhNew2 = dataToScreen(34, 88, currentCamera);
 
-        // Step 2+: Uptrend Structure (HL -> HH -> HL -> HH -> HL -> HH)
-        if (currentStep >= 1) {
-          const prog = currentStep === 1 ? stepAnimProgress : 1;
-          drawPolyline([hl0, hh1, hl1, hh2, hl2, hh3], prog);
+        // A zigzag and its point labels ("" = no label); labels appear as the line reaches them
+        const clamp = x => Math.max(0, Math.min(1, x));
+        const swing = (name, pts, tags) => {
+          const p = v(name);
+          if (!p) return;
+          drawPolyline(pts, p);
+          tags.forEach((t, k) => {
+            const a = clamp((p * (pts.length - 1) - k) * 4 + 1);
+            const low = t[1] === "L";
+            if (t && a) drawThinLabel(t, pts[k].x, pts[k].y + (low ? 15 : -14), "center", low ? "top" : "bottom", a * outroFade);
+          });
+        };
+        const level = (name, from, to, text, above, textName) => {
+          const p = v(name);
+          if (!p) return;
+          drawHorizontalLine(from.x, to.x, from.y, p);
+          const a = textName ? v(textName) : clamp((p - 0.5) * 2);
+          if (a) drawThinLabel(text, (from.x + to.x) / 2, from.y + (above ? -12 : 13), "center", above ? "bottom" : "top", a * outroFade);
+        };
 
-          if (prog > 0.1) drawThinLabel("HL", hl0.x, hl0.y + 15, "center", "top", Math.min(1, prog * 3));
-          if (prog > 0.25) drawThinLabel("HH", hh1.x, hh1.y - 14, "center", "bottom", Math.min(1, (prog - 0.2) * 3));
-          if (prog > 0.4) drawThinLabel("HL", hl1.x, hl1.y + 15, "center", "top", Math.min(1, (prog - 0.35) * 3));
-          if (prog > 0.6) drawThinLabel("HH", hh2.x, hh2.y - 14, "center", "bottom", Math.min(1, (prog - 0.55) * 3));
-          if (prog > 0.78) drawThinLabel("HL", hl2.x, hl2.y + 15, "center", "top", Math.min(1, (prog - 0.73) * 3));
-          if (prog > 0.9) drawThinLabel("HH", hh3.x, hh3.y - 14, "center", "bottom", Math.min(1, (prog - 0.85) * 4));
-        }
-
-        // Step 3+: Break of Recent HL2 -> Bearish CHOCH
-        if (currentStep >= 2) {
-          const prog = currentStep === 2 ? stepAnimProgress : 1;
-          drawHorizontalLine(hl2.x, chochBearBreak.x, hl2.y, prog);
-          if (prog > 0.5) {
-            const alpha = Math.min(1, (prog - 0.5) * 2);
-            drawThinLabel("CHOCH", (hl2.x + chochBearBreak.x) / 2, hl2.y + 13, "center", "top", alpha);
-          }
-        }
-
-        // Step 4+: Downtrend Structure + Bearish BOS
-        if (currentStep >= 3) {
-          const prog = currentStep === 3 ? stepAnimProgress : 1;
-          drawPolyline([hh3, ll1, lh1, ll2, lh2, ll3], prog);
-
-          if (prog > 0.15) drawThinLabel("LL", ll1.x, ll1.y + 15, "center", "top", Math.min(1, (prog - 0.1) * 3));
-          if (prog > 0.35) drawThinLabel("LH", lh1.x, lh1.y - 14, "center", "bottom", Math.min(1, (prog - 0.3) * 3));
-
-          if (prog > 0.45) {
-            const bosProg = Math.min(1, (prog - 0.45) / 0.35);
-            drawHorizontalLine(ll1.x, bosBearBreak.x, ll1.y, bosProg);
-            if (bosProg > 0.5) {
-              drawThinLabel("BOS", (ll1.x + bosBearBreak.x) / 2, ll1.y + 13, "center", "top", Math.min(1, (bosProg - 0.5) * 2));
-            }
-          }
-
-          if (prog > 0.65) drawThinLabel("LL", ll2.x, ll2.y + 15, "center", "top", Math.min(1, (prog - 0.6) * 3));
-          if (prog > 0.8) drawThinLabel("LH", lh2.x, lh2.y - 14, "center", "bottom", Math.min(1, (prog - 0.75) * 3));
-          if (prog > 0.9) drawThinLabel("LL", ll3.x, ll3.y + 15, "center", "top", Math.min(1, (prog - 0.85) * 4));
-        }
-
-        // Step 5+: Break of Recent LH2 -> Bullish CHOCH
-        if (currentStep >= 4) {
-          const prog = currentStep === 4 ? stepAnimProgress : 1;
-          drawHorizontalLine(lh2.x, chochBullBreak.x, lh2.y, prog);
-          if (prog > 0.5) {
-            const alpha = Math.min(1, (prog - 0.5) * 2);
-            drawThinLabel("CHOCH", (lh2.x + chochBullBreak.x) / 2, lh2.y - 12, "center", "bottom", alpha);
-          }
-        }
-
-        // Step 6+: New Bullish Structure + Bullish BOS
-        if (currentStep >= 5) {
-          const prog = currentStep === 5 ? stepAnimProgress : 1;
-          drawPolyline([ll3, hhNew1, hlNew1, hhNew2], prog);
-
-          if (prog > 0.25) drawThinLabel("HH", hhNew1.x, hhNew1.y - 14, "center", "bottom", Math.min(1, (prog - 0.2) * 3));
-          if (prog > 0.5) drawThinLabel("HL", hlNew1.x, hlNew1.y + 15, "center", "top", Math.min(1, (prog - 0.45) * 3));
-
-          if (prog > 0.6) {
-            const bosProg = Math.min(1, (prog - 0.6) / 0.4);
-            drawHorizontalLine(hhNew1.x, bosBullBreak.x, hhNew1.y, bosProg);
-            if (bosProg > 0.5) {
-              drawThinLabel("BOS", (hhNew1.x + bosBullBreak.x) / 2, hhNew1.y - 12, "center", "bottom", Math.min(1, (bosProg - 0.5) * 2));
-            }
-          }
-
-          if (prog > 0.88) drawThinLabel("HH", hhNew2.x, hhNew2.y - 14, "center", "bottom", Math.min(1, (prog - 0.85) * 4));
-        }
+        swing("up", [hl0, hh1, hl1, hh2, hl2, hh3], ["HL", "HH", "HL", "HH", "HL", "HH"]);
+        level("choch1", hl2, chochBearBreak, "CHOCH", false, "choch1Label");
+        swing("down1", [hh3, ll1, lh1], ["", "LL", "LH"]);
+        swing("down2", [lh1, ll2], ["", "LL"]);
+        level("bos1", ll1, bosBearBreak, "BOS", false);
+        swing("down3", [ll2, lh2, ll3], ["", "LH", "LL"]);
+        level("choch2", lh2, chochBullBreak, "CHOCH", true, "choch2Label");
+        swing("new1", [ll3, hhNew1, hlNew1], ["", "HH", "HL"]);
+        swing("new2", [hlNew1, hhNew2], ["", "HH"]);
+        level("bos2", hhNew1, bosBullBreak, "BOS", true);
 
         ctx.restore();
       }
 
-      // Step 8 (index 7): Smooth fade to white and reveal HTML End Card overlay
-      if (currentStep === 7) {
-        const fadeOutChart = easeInOutCubic(Math.min(1, stepAnimProgress / 0.55));
-        ctx.save();
-        ctx.fillStyle = `rgba(255, 255, 255, ${fadeOutChart})`;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.restore();
-
-        endCardOverlay.classList.add("visible");
-        endCardOverlay.setAttribute("aria-hidden", "false");
-      } else {
-        endCardOverlay.classList.remove("visible");
-        endCardOverlay.setAttribute("aria-hidden", "true");
-      }
+      const showEnd = v("end") > 0;
+      endCardOverlay.classList.toggle("visible", showEnd);
+      endCardOverlay.setAttribute("aria-hidden", String(!showEnd));
 
       requestAnimationFrame(render);
     }
@@ -969,11 +781,8 @@
       togglePlayPause();
     });
 
-    progressSlider.addEventListener("input", (e) => {
-      const targetIdx = parseInt(e.target.value, 10) || 0;
-      goToStep(targetIdx, isPlaying);
-      revealControlsTemporarily();
-    });
+    prevBtn.addEventListener("click", () => { goToStep(currentStep - 1); revealControlsTemporarily(); });
+    nextBtn.addEventListener("click", () => { goToStep(currentStep + 1); revealControlsTemporarily(); });
 
     playerContainer.addEventListener("mousemove", revealControlsTemporarily);
     playerContainer.addEventListener("touchstart", revealControlsTemporarily, { passive: true });
@@ -985,18 +794,17 @@
       }
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.code === "Space") {
-        e.preventDefault();
-        togglePlayPause();
-      }
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !e.target.closest("button, a")) { e.preventDefault(); togglePlayPause(); }
+      if (e.code === "ArrowLeft") goToStep(currentStep - 1);
+      if (e.code === "ArrowRight") goToStep(currentStep + 1);
     });
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
-    goToStep(0, false);
+    goToStep(0);
     requestAnimationFrame(render);
   </script>
 </body>
