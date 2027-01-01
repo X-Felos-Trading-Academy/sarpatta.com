@@ -40,6 +40,30 @@
   nav a{color:var(--muted);margin-left:18px;font-size:14px}
   nav a:hover{color:var(--neon);text-decoration:none}
 
+  /* ---------- HEADER MARQUEE ---------- */
+  .header-marquee{
+    width:100%;
+    overflow:hidden;
+    border-top:1px solid var(--line);
+    background:linear-gradient(90deg, rgba(0,209,255,.08), rgba(14,165,233,.05));
+    white-space:nowrap;
+    padding:7px 0;
+  }
+  .marquee-track{
+    display:inline-block;
+    padding-left:100%;
+    animation:marquee-scroll 26s linear infinite;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.4px;
+    color:var(--neon2);
+  }
+  .marquee-track .sep{margin:0 18px; color:var(--muted);}
+  @keyframes marquee-scroll{
+    0%{transform:translateX(0)}
+    100%{transform:translateX(-100%)}
+  }
+
   .hero{padding:56px 0 30px;text-align:center}
   .lockup{display:flex;flex-direction:column;align-items:center;gap:10px}
   .lockup svg{width:min(420px,86vw);height:auto;filter:drop-shadow(0 0 22px rgba(0,209,255,.28))}
@@ -135,6 +159,17 @@
       <a href="#register">Register</a>
       <a href="mailto:admin@sarpatta.com">Contact</a>
     </nav>
+  </div>
+  <!-- HEADER MARQUEE -->
+  <div class="header-marquee" aria-hidden="true">
+    <div class="marquee-track">
+      🎉 Welcome to Sarpatta Trading Pattarai <span class="sep">·</span>
+      Wishing you a happy, profitable New Year! 🎆 <span class="sep">·</span>
+      Market Structure · Dealing Ranges · Optimal Entry · Telegram Alerts <span class="sep">·</span>
+      Trade clean, stay disciplined. <span class="sep">·</span>
+      🎉 Welcome to Sarpatta Trading Pattarai <span class="sep">·</span>
+      Wishing you a happy, profitable New Year! 🎆
+    </div>
   </div>
 </header>
 
@@ -331,6 +366,9 @@
   </div>
 </footer>
 
+<!-- First-visit graffiti popup plugin -->
+<script src="graffiti-intro.js"></script>
+
 <script>
 document.getElementById('yr').textContent = new Date().getFullYear();
 
@@ -360,7 +398,6 @@ function collect() {
   };
 }
 
-// The text that gets copied — plain details only, no mention of CSV.
 function messageText(r) {
   return [
     'New access request — Sarpatta Trading Pattarai',
