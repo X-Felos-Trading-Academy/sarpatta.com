@@ -7,7 +7,7 @@
   function runPride() {
     if (typeof confetti !== 'function') return;
 
-    var end = Date.now() + (5 * 1000); // 5 seconds
+    var end = Date.now() + (5 * 1000);
     var colors = ['#bb0000', '#ffffff'];
 
     (function frame() {

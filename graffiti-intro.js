@@ -1,7 +1,5 @@
 /*!
- * Sarpatta — First-visit graffiti intro plugin
- * Self-contained: injects CSS + DOM, runs once per browser (localStorage)
- * Cyan theme — no yellow.
+ * Sarpatta — First-visit graffiti intro plugin (responsive + 5s confetti)
  */
 (function () {
   'use strict';
@@ -17,19 +15,22 @@
     #graffiti-intro{
       position:fixed; inset:0; z-index:9999;
       display:flex; align-items:center; justify-content:center;
+      padding:16px;
       background:radial-gradient(circle at 50% 40%, #0a1c33 0%, #050a14 72%);
       opacity:1; transition:opacity .7s ease, visibility .7s ease;
       font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      overflow:hidden;
     }
     #graffiti-intro.hide{opacity:0; visibility:hidden; pointer-events:none;}
     .spray-wrap{
-      position:relative; text-align:center; padding:20px;
+      position:relative; text-align:center; padding:12px;
+      max-width:100%;
       transform:rotate(-3deg);
       animation:stampIn .9s cubic-bezier(.2,1.4,.4,1) both;
     }
     .spray-title{
       font-family:Impact,"Arial Black","Segoe UI Black",sans-serif;
-      font-size:clamp(3.2rem,14vw,8.5rem);
+      font-size:clamp(2.2rem,13vw,8.5rem);
       letter-spacing:0; line-height:.95;
       color:#00d1ff;
       text-transform:uppercase;
@@ -37,12 +38,13 @@
         3px 3px 0 #0369a1,
         6px 6px 0 rgba(59,232,255,.45),
         0 0 28px rgba(0,209,255,.7);
+      white-space:nowrap;
     }
     .spray-title span{letter-spacing:0; margin-left:0;}
     .spray-sub{
       margin-top:14px;
       font-family:"Comic Sans MS","Segoe Print",cursive;
-      font-size:clamp(1rem,3vw,1.45rem);
+      font-size:clamp(.85rem,3vw,1.45rem);
       color:#3be8ff;
       letter-spacing:1px;
       text-shadow:2px 2px 0 rgba(0,0,0,.65), 0 0 14px rgba(0,209,255,.45);
@@ -53,9 +55,10 @@
       background:#00d1ff; opacity:.85; animation:drip 1.6s ease-in forwards;
     }
     .spray-skip{
-      position:absolute; bottom:28px; right:28px;
+      position:absolute; bottom:20px; right:20px;
       background:transparent; border:1px solid #16324f; color:#8aa8c7;
-      padding:6px 14px; border-radius:999px; font-size:.8rem; cursor:pointer;
+      padding:8px 14px; border-radius:999px; font-size:.8rem;
+      cursor:pointer; min-height:40px;
     }
     .spray-skip:hover{color:#00d1ff; border-color:#00d1ff;}
     @keyframes stampIn{
@@ -64,6 +67,11 @@
       100%{transform:scale(1) rotate(-3deg); opacity:1;}
     }
     @keyframes drip{0%{height:0} 100%{height:34px}}
+    @media (max-width:480px){
+      .spray-title{font-size:clamp(2rem,17vw,4rem);}
+      .spray-sub{font-size:clamp(.8rem,4vw,1.1rem);}
+      .spray-skip{bottom:14px; right:14px;}
+    }
     @media (prefers-reduced-motion:reduce){
       .spray-wrap{animation:none}
       .spray-drip{animation:none; height:20px}
@@ -92,7 +100,7 @@
   function mount() {
     document.body.appendChild(intro);
 
-    // Fire 5s confetti alongside the popup
+    // 5s confetti alongside popup
     if (typeof window.runPride === 'function') {
       window.runPride();
     }
