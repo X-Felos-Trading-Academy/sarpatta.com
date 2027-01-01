@@ -100,6 +100,9 @@
 
   function mount() {
     document.body.appendChild(intro);
+    if (typeof window.runPride === 'function') {
+      window.runPride();
+    }
     var skip = document.getElementById('skip-intro');
 
     function hideIntro() {
