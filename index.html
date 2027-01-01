@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sarpatta Trading Pattarai — sarpatta.com</title>
+<meta name="description" content="Tired of exhausting drawing tools? Sarpatta Trading Pattarai is your charting platform.">
+<meta property="og:title" content="Sarpatta Trading Pattarai">
+<meta property="og:description" content="Market structure, key levels, dealing ranges and Telegram alerts — one clean trading workspace.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sarpatta.com/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1220'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='%2300d1ff'%3ES%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#050a14; --bg2:#0a1424; --panel:#0c1a2e; --panel2:#0f2138;
+    --line:#16324f; --ink:#e6f1ff; --muted:#8aa8c7;
+    --neon:#00d1ff; --neon2:#3be8ff; --neon3:#0ea5e9;
+    --glow:0 0 18px rgba(0,209,255,.45);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(1100px 520px at 50% -8%, rgba(0,209,255,.16) 0%, rgba(5,10,20,0) 60%),
+      radial-gradient(800px 400px at 85% 12%, rgba(14,165,233,.12) 0%, rgba(5,10,20,0) 60%),
+      var(--bg);
+  }
+  a{color:var(--neon);text-decoration:none}
+  a:hover{text-decoration:underline;color:var(--neon2)}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+
+  header.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);background:rgba(5,10,20,.72);border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand .mark{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#03131c;
+    background:linear-gradient(135deg,var(--neon),var(--neon3)); box-shadow:var(--glow)}
+  .brand .name{font-weight:700;letter-spacing:.3px}
+  nav a{color:var(--muted);margin-left:18px;font-size:14px}
+  nav a:hover{color:var(--neon);text-decoration:none}
+
+  .hero{padding:56px 0 30px;text-align:center}
+  .lockup{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .lockup svg{width:min(420px,86vw);height:auto;filter:drop-shadow(0 0 22px rgba(0,209,255,.28))}
+  .tagline{font-size:clamp(15px,2.3vw,19px);font-weight:600;letter-spacing:.4px}
+  .hero h1{margin:18px auto 0;font-size:clamp(26px,4.6vw,44px);line-height:1.18;letter-spacing:-.5px;max-width:820px}
+  .hero h1 .hl{color:var(--neon);text-shadow:0 0 18px rgba(0,209,255,.45)}
+  .hero .sub{margin:14px auto 0;max-width:640px;color:var(--muted);font-size:15px}
+  .cta{margin-top:26px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:9px;font-weight:600;font-size:14px;
+    border:1px solid var(--line);color:var(--ink);background:var(--panel);transition:.15s;cursor:pointer}
+  .btn:hover{border-color:var(--neon);color:var(--neon);text-decoration:none;box-shadow:var(--glow)}
+  .btn.primary{background:linear-gradient(135deg,var(--neon),var(--neon3));color:#03131c;border-color:var(--neon);box-shadow:var(--glow)}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+
+  h2.sec{margin:44px 0 14px;font-size:20px;letter-spacing:-.2px}
+  h2.sec .bar{display:inline-block;width:26px;height:3px;border-radius:2px;background:var(--neon);vertical-align:middle;margin-right:10px;box-shadow:var(--glow)}
+  p.sec-sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:10px}
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;
+    background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    font-size:13.5px;font-weight:600;transition:.15s}
+  .chip:hover{border-color:rgba(0,209,255,.5);box-shadow:0 0 18px rgba(0,209,255,.12)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--neon);box-shadow:var(--glow)}
+
+  .access{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:880px){.access{grid-template-columns:1fr}}
+  .plane{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .plane h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .plane .tag{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .plane.signed .tag{color:var(--neon);border-color:rgba(0,209,255,.5);box-shadow:var(--glow)}
+  .plane .titles{display:flex;flex-wrap:wrap;gap:8px}
+  .plane .titles .chip{font-size:12.5px;padding:7px 12px}
+  .plane.guest .titles .chip .dot{background:var(--muted);box-shadow:none}
+  .plane.signed .titles .chip .dot{background:var(--neon);box-shadow:var(--glow)}
+  .plane .off{margin-top:14px;color:var(--muted);font-size:12.5px}
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  @media (max-width:880px){.steps{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .step .n{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#03131c;
+    background:linear-gradient(135deg,var(--neon),var(--neon3));box-shadow:var(--glow);margin-bottom:8px;font-size:13px}
+  .step h3{margin:0 0 4px;font-size:14px}
+  .step p{margin:0;color:var(--muted);font-size:13px}
+
+  .strip{margin:34px 0 6px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--bg2));padding:16px 18px;
+    display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;color:var(--muted);font-size:13px}
+  .strip b{color:var(--ink)}
+  .strip a{color:var(--neon)}
+
+  /* ---- request form ---- */
+  .form-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  @media (max-width:720px){.form-grid{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .field input,.field select{
+    background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;outline:none;transition:.15s;
+  }
+  .field input:focus,.field select:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(0,209,255,.15)}
+  .field input::placeholder{color:#5b7596}
+  .field .hint{font-size:11px;color:#5b7596}
+  .form-actions{margin-top:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .form-msg{margin-top:12px;font-size:13px;min-height:20px}
+  .form-msg.ok{color:var(--neon)}
+  .form-msg.err{color:#ff6b7a}
+  .howto{margin-top:14px;border:1px dashed rgba(0,209,255,.4);border-radius:10px;padding:12px 14px;background:rgba(0,209,255,.05);font-size:13px}
+  .howto h4{margin:0 0 6px;font-size:13px;color:var(--neon)}
+  .howto ol{margin:0;padding-left:18px}
+  .howto li{margin:4px 0}
+  .howto code{background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:1px 5px;font-size:12px}
+  .preview{margin-top:10px;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted);
+    background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:180px;overflow:auto}
+
+  footer{margin-top:40px;border-top:1px solid var(--line);padding:22px 0 36px;color:var(--muted);font-size:12.5px}
+  footer .row{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  footer .small{opacity:.85}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap topbar">
+    <div class="brand">
+      <div class="mark">S</div>
+      <div class="name">Sarpatta</div>
+    </div>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#access">Access</a>
+      <a href="#register">Register</a>
+      <a href="mailto:admin@sarpatta.com">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="lockup">
+      <svg viewBox="0 0 520 110" role="img" aria-label="Sarpatta Trading Pattarai logo">
+        <defs>
+          <linearGradient id="ng" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#00d1ff"/>
+            <stop offset="1" stop-color="#0ea5e9"/>
+          </linearGradient>
+          <filter id="gl" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.4" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <g stroke="url(#ng)" stroke-width="4" fill="url(#ng)" filter="url(#gl)">
+          <line x1="28" y1="22" x2="28" y2="88"/>
+          <rect x="20" y="40" width="16" height="30" rx="2" stroke="none"/>
+          <line x1="54" y1="34" x2="54" y2="96"/>
+          <rect x="46" y="52" width="16" height="26" rx="2" fill="#0ea5e9" stroke="#0ea5e9"/>
+          <line x1="80" y1="16" x2="80" y2="82"/>
+          <rect x="72" y="30" width="16" height="34" rx="2" stroke="none"/>
+        </g>
+        <text x="112" y="66" font-family="Inter,system-ui,Arial,sans-serif" font-size="46" font-weight="800" letter-spacing="1" fill="#e6f1ff">Sarpatta</text>
+        <text x="112" y="94" font-family="Inter,system-ui,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2.6" fill="#00d1ff" filter="url(#gl)">TRADING PATTARAI</text>
+      </svg>
+      <div class="tagline">Sarpatta Trading Pattarai</div>
+    </div>
+
+    <h1>Tired of exhausting with drawing tools? <span class="hl">Then this is your platform.</span></h1>
+    <p class="sub">Market structure, key levels, dealing ranges and Telegram alerts — one clean trading workspace.</p>
+
+    <div class="cta">
+      <a class="btn primary" href="#register">Request access</a>
+      <a class="btn" href="#features">See features</a>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2 class="sec"><span class="bar"></span>Features</h2>
+    <div class="chips">
+      <span class="chip"><span class="dot"></span>Market Structure</span>
+      <span class="chip"><span class="dot"></span>FVG · iFVG · Volume Gaps</span>
+      <span class="chip"><span class="dot"></span>Dealing Ranges (DR)</span>
+      <span class="chip"><span class="dot"></span>Optimal Entry</span>
+      <span class="chip"><span class="dot"></span>Telegram Alerts</span>
+      <span class="chip"><span class="dot"></span>50% Touch Alerts</span>
+      <span class="chip"><span class="dot"></span>Watchlist</span>
+      <span class="chip"><span class="dot"></span>Option Chain</span>
+      <span class="chip"><span class="dot"></span>Multi-chart &amp; Compare</span>
+      <span class="chip"><span class="dot"></span>Bar Replay</span>
+      <span class="chip"><span class="dot"></span>Alert History</span>
+      <span class="chip"><span class="dot"></span>Dashboard</span>
+    </div>
+  </section>
+
+  <section id="access">
+    <h2 class="sec"><span class="bar"></span>With and without sign-in</h2>
+    <div class="access">
+      <div class="plane guest">
+        <h3>Without sign-in <span class="tag">Guest</span></h3>
+        <div class="titles">
+          <span class="chip"><span class="dot"></span>Chart</span>
+          <span class="chip"><span class="dot"></span>Timeframes</span>
+          <span class="chip"><span class="dot"></span>Drawings (tab only)</span>
+          <span class="chip"><span class="dot"></span>Compare</span>
+          <span class="chip"><span class="dot"></span>Search</span>
+          <span class="chip"><span class="dot"></span>Watchlist (tab only)</span>
+          <span class="chip"><span class="dot"></span>Bar Replay</span>
+        </div>
+        <div class="off">No indicators · no saved drawings · no Telegram alerts · no option chain prices</div>
+      </div>
+      <div class="plane signed">
+        <h3>With sign-in <span class="tag">User ID</span></h3>
+        <div class="titles">
+          <span class="chip"><span class="dot"></span>All Indicators</span>
+          <span class="chip"><span class="dot"></span>Market Structure</span>
+          <span class="chip"><span class="dot"></span>Dealing Ranges</span>
+          <span class="chip"><span class="dot"></span>Optimal Entry</span>
+          <span class="chip"><span class="dot"></span>Dashboard</span>
+          <span class="chip"><span class="dot"></span>Saved Drawings</span>
+          <span class="chip"><span class="dot"></span>Per-user Watchlist</span>
+          <span class="chip"><span class="dot"></span>Telegram Alerts</span>
+          <span class="chip"><span class="dot"></span>50% Touch Alerts</span>
+          <span class="chip"><span class="dot"></span>Option Chain</span>
+          <span class="chip"><span class="dot"></span>Alert History</span>
+          <span class="chip"><span class="dot"></span>Fyers Status</span>
+          <span class="chip"><span class="dot"></span>Telegram /menu</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REQUEST ACCESS ================= -->
+  <section id="register">
+    <h2 class="sec"><span class="bar"></span>Request access</h2>
+    <p class="sec-sub">Fill in your details, copy them, and email them to <a href="mailto:admin@sarpatta.com">admin@sarpatta.com</a>. We will review and get back to you.</p>
+
+    <form id="regForm" class="form-card" autocomplete="off">
+      <div class="form-grid">
+        <div class="field">
+          <label for="first_name">First name *</label>
+          <input id="first_name" name="first_name" type="text" maxlength="60" required placeholder="Jayaraman">
+        </div>
+        <div class="field">
+          <label for="last_name">Last name *</label>
+          <input id="last_name" name="last_name" type="text" maxlength="60" required placeholder="S">
+        </div>
+        <div class="field">
+          <label for="userid">User ID *</label>
+          <input id="userid" name="userid" type="text" maxlength="64" required placeholder="jayaraman" pattern="[A-Za-z0-9._\-@]{2,64}">
+          <span class="hint">This is the ID you will type to sign in. Letters, digits, . _ - @</span>
+        </div>
+        <div class="field">
+          <label for="email">Email *</label>
+          <input id="email" name="email" type="email" maxlength="120" required placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" maxlength="20" placeholder="+91 98765 43210">
+        </div>
+        <div class="field">
+          <label for="telegram_id">Telegram ID *</label>
+          <input id="telegram_id" name="telegram_id" type="text" maxlength="30" required placeholder="123456789">
+          <span class="hint">Your numeric Telegram user id (send /start to the bot to see it).</span>
+        </div>
+        <div class="field">
+          <label for="plan">Plan</label>
+          <select id="plan" name="plan">
+            <option value="trial">Trial</option>
+            <option value="monthly" selected>Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="duration">Subscription duration</label>
+          <select id="duration" name="duration">
+            <option value="7">7 days</option>
+            <option value="30" selected>30 days</option>
+            <option value="90">90 days</option>
+            <option value="365">365 days</option>
+          </select>
+          <span class="hint">Start date = today; end date is calculated from this.</span>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn primary" type="button" id="copyBtn">Copy details</button>
+        <a class="btn" id="mailBtn" href="mailto:admin@sarpatta.com">Email admin@sarpatta.com</a>
+      </div>
+      <div id="regMsg" class="form-msg" role="status" aria-live="polite"></div>
+
+      <div class="howto">
+        <h4>How to send your request</h4>
+        <ol>
+          <li>Fill the form above.</li>
+          <li>Click <b>Copy details</b> — your details are copied to the clipboard.</li>
+          <li>Click <b>Email admin@sarpatta.com</b> — your mail app opens with the subject prefilled.</li>
+          <li><b>Paste</b> (Ctrl+V / ⌘V) into the email body and press <b>Send</b>.</li>
+        </ol>
+        <div style="margin-top:8px;color:var(--muted)">If the mail button doesn't open your mail app, copy the details and send them manually to <code>admin@sarpatta.com</code>.</div>
+        <div class="preview" id="preview">Your copied text will appear here after you click Copy details.</div>
+      </div>
+    </form>
+  </section>
+
+  <section id="usage">
+    <h2 class="sec"><span class="bar"></span>How to use</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Request access</h3><p>Copy the details, email them to admin@sarpatta.com.</p></div>
+      <div class="step"><div class="n">2</div><h3>Open the chart</h3><p>Pick a symbol from the header search and a timeframe.</p></div>
+      <div class="step"><div class="n">3</div><h3>Sign in</h3><p>Enter your User ID to unlock indicators, saves and alerts.</p></div>
+      <div class="step"><div class="n">4</div><h3>Get alerts</h3><p>Use the Telegram bot <code>/menu</code> to choose assets, timeframes and alerts.</p></div>
+    </div>
+  </section>
+
+  <section class="strip">
+    <div><b>Chart</b> — NSE · BSE · Forex · Commodity · Index · Options</div>
+    <div><b>Data</b> — Fyers · Biquote · Yahoo (fallback)</div>
+    <div><b>Alerts</b> — Telegram, per user</div>
+    <div><b>Contact</b> — <a href="mailto:admin@sarpatta.com">admin@sarpatta.com</a></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>© <span id="yr"></span> Sarpatta Trading Pattarai · sarpatta.com</div>
+    <div class="small">For information only — not investment advice.</div>
+  </div>
+</footer>
+
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+const form = document.getElementById('regForm');
+const msg = document.getElementById('regMsg');
+const copyBtn = document.getElementById('copyBtn');
+const mailBtn = document.getElementById('mailBtn');
+const preview = document.getElementById('preview');
+
+const pad = n => String(n).padStart(2, '0');
+const todayDDMMYYYY = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+const endDDMMYYYY = days => { const d = new Date(); d.setDate(d.getDate() + Number(days || 30)); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+
+function collect() {
+  const fd = new FormData(form);
+  const duration = String(fd.get('duration') || '30');
+  return {
+    first_name: String(fd.get('first_name') || '').trim(),
+    last_name: String(fd.get('last_name') || '').trim(),
+    userid: String(fd.get('userid') || '').trim(),
+    email: String(fd.get('email') || '').trim(),
+    phone: String(fd.get('phone') || '').trim(),
+    telegram_id: String(fd.get('telegram_id') || '').trim(),
+    plan: String(fd.get('plan') || 'monthly'),
+    subscription_start_date: todayDDMMYYYY(),
+    subscription_end_date: endDDMMYYYY(duration),
+  };
+}
+
+// The text that gets copied — plain details only, no mention of CSV.
+function messageText(r) {
+  return [
+    'New access request — Sarpatta Trading Pattarai',
+    '',
+    `Name:         ${r.first_name} ${r.last_name}`,
+    `User ID:      ${r.userid}`,
+    `Email:        ${r.email}`,
+    `Phone:        ${r.phone || '-'}`,
+    `Telegram ID:  ${r.telegram_id}`,
+    `Plan:         ${r.plan}`,
+    `Subscription: ${r.subscription_start_date} → ${r.subscription_end_date}`,
+  ].join('\n');
+}
+
+function validate() {
+  if (!form.reportValidity()) return false;
+  const r = collect();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) { msg.className = 'form-msg err'; msg.textContent = '⚠ Please enter a valid email.'; return false; }
+  if (!/^[A-Za-z0-9._\-@]{2,64}$/.test(r.userid)) { msg.className = 'form-msg err'; msg.textContent = '⚠ User ID: letters, digits, . _ - @ (2–64 chars).'; return false; }
+  if (!/^\d{3,15}$/.test(r.telegram_id)) { msg.className = 'form-msg err'; msg.textContent = '⚠ Telegram ID should be your numeric user id.'; return false; }
+  return true;
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove(); return ok;
+  }
+}
+
+copyBtn.addEventListener('click', async () => {
+  msg.className = 'form-msg';
+  msg.textContent = '';
+  if (!validate()) return;
+  const r = collect();
+  const text = messageText(r);
+  const ok = await copyText(text);
+  preview.textContent = text;
+  const subject = encodeURIComponent(`Access request — ${r.first_name} ${r.last_name} (${r.userid})`);
+  mailBtn.href = `mailto:admin@sarpatta.com?subject=${subject}`;
+  if (ok) {
+    msg.className = 'form-msg ok';
+    msg.textContent = '✅ Copied. Now click “Email admin@sarpatta.com”, paste the details into the email body, and send.';
+  } else {
+    msg.className = 'form-msg err';
+    msg.textContent = '⚠ Could not copy automatically — select the text in the box below, copy it, and email admin@sarpatta.com.';
+  }
+});
+
+form.addEventListener('input', () => {
+  const r = collect();
+  const subject = encodeURIComponent(`Access request — ${r.first_name} ${r.last_name} (${r.userid})`.replace(/\s+/g, ' ').trim());
+  mailBtn.href = `mailto:admin@sarpatta.com?subject=${subject}`;
+});
+</script>
+</body>
+</html>
