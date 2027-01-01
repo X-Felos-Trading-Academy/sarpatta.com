@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip 5: Order Flow &amp; Refined Order Flow — By X-Felos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f5f7;
+      color: #111111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1080px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: #ffffff;
+      border-bottom: 1px solid #eceef2;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111111;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      transition: all 0.2s ease;
+    }
+
+    .badge.speaking {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111111;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    button.primary {
+      background: #111111;
+      color: #ffffff;
+      border-color: #111111;
+    }
+
+    button.primary:hover {
+      background: #27272a;
+    }
+
+    button.active-toggle {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #ffffff;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .subtitle-bar {
+      padding: 14px 24px;
+      background: #fafafa;
+      border-top: 1px solid #eceef2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 58px;
+    }
+
+    .step-counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      white-space: nowrap;
+    }
+
+    .subtitle-text {
+      font-size: 14px;
+      color: #1f2937;
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    body.record-mode {
+      background: #ffffff;
+      padding: 0;
+    }
+
+    body.record-mode .app-container {
+      max-width: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.record-mode .top-bar,
+    body.record-mode .subtitle-bar {
+      display: none;
+    }
+
+    .exit-record-btn {
+      display: none;
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 50;
+      opacity: 0.25;
+      font-size: 12px;
+      padding: 6px 12px;
+    }
+
+    .exit-record-btn:hover {
+      opacity: 1;
+    }
+
+    body.record-mode .exit-record-btn {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>Clip 5: Order Flow &amp; Refined Order Flow</h1>
+        <span id="statusBadge" class="badge">Ready</span>
+      </div>
+      <div class="controls">
+        <button id="playPauseBtn" class="primary">Play</button>
+        <button id="prevBtn">Prev</button>
+        <button id="nextBtn">Next</button>
+        <button id="restartBtn">Restart</button>
+        <button id="voiceBtn" class="active-toggle">Voiceover: ON</button>
+        <button id="sfxBtn" class="active-toggle">SFX: ON</button>
+        <button id="recordBtn">Clean Record Mode</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrapper">
+      <canvas id="chartCanvas" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="subtitle-bar">
+      <div id="stepCounter" class="step-counter">Step 1 / 10</div>
+      <div id="subtitleText" class="subtitle-text">
+        Press Play to begin the speech-synced Order Flow and Refined Order Flow walkthrough.
+      </div>
+    </div>
+  </div>
+
+  <button id="exitRecordBtn" class="exit-record-btn">Exit Clean Record Mode (Esc)</button>
+
+  <script>
+    const canvas = document.getElementById("chartCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const sfxBtn = document.getElementById("sfxBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const exitRecordBtn = document.getElementById("exitRecordBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const stepCounter = document.getElementById("stepCounter");
+    const subtitleText = document.getElementById("subtitleText");
+
+    // Exact Color Palette
+    const BULL_COLOR = "#38BDF8"; // Sky blue bullish
+    const BEAR_COLOR = "#111111"; // Black bearish
+    const LINE_COLOR = "#222222";
+    const TEXT_COLOR = "#000000";
+    // Same light purple with 50% transparency for both Order Flow and Refined Order Flow
+    const ORDER_FLOW_PURPLE = "rgba(192, 132, 252, 0.50)";
+
+    const candles = [
+      // Part 1: Bullish Order Flow
+      { o: 56, h: 61, l: 55, c: 60 }, // 0: Bull
+      { o: 60, h: 66, l: 59, c: 65 }, // 1: Bull
+      { o: 65, h: 72, l: 64, c: 71 }, // 2: Bull
+      { o: 71, h: 76, l: 70, c: 74 }, // 3: Bull -> Prev HH (high = 76)
+      { o: 74, h: 74, l: 68, c: 69 }, // 4: Bear 1 (continuous black candle #1)
+      { o: 69, h: 70, l: 63, c: 64 }, // 5: Bear 2 (continuous black candle #2)
+      { o: 64, h: 65, l: 58, c: 59 }, // 6: Bear 3 (continuous black candle #3)
+      { o: 59, h: 60, l: 54, c: 55 }, // 7: Bear 4 -> HL (low = 54) (continuous black candle #4)
+      { o: 55, h: 64, l: 54, c: 63 }, // 8: Bull
+      { o: 63, h: 73, l: 62, c: 72 }, // 9: Bull
+      { o: 72, h: 82, l: 71, c: 81 }, // 10: Bull -> Breaks above Prev HH (76) = Bullish BOS!
+      { o: 81, h: 88, l: 80, c: 86 }, // 11: Bull -> HH (high = 88)
+      { o: 86, h: 87, l: 76, c: 77 }, // 12: Bear (pullback begins)
+      { o: 77, h: 78, l: 66, c: 67 }, // 13: Bear
+      { o: 67, h: 68, l: 59, c: 62 }, // 14: Bear -> Mitigates Refined Bullish Order Flow zone!
+      { o: 62, h: 73, l: 61, c: 72 }, // 15: Bull (bounces higher)
+      { o: 72, h: 84, l: 71, c: 83 }, // 16: Bull
+      { o: 83, h: 92, l: 82, c: 90 }, // 17: Bull
+
+      // Part 2: Bearish Order Flow
+      { o: 84, h: 85, l: 72, c: 73 }, // 18: Bear
+      { o: 73, h: 74, l: 61, c: 62 }, // 19: Bear
+      { o: 62, h: 63, l: 50, c: 51 }, // 20: Bear
+      { o: 51, h: 52, l: 44, c: 46 }, // 21: Bear -> Prev LL (low = 44)
+      { o: 46, h: 52, l: 46, c: 51 }, // 22: Bull 1 (continuous sky-blue candle #1)
+      { o: 51, h: 57, l: 50, c: 56 }, // 23: Bull 2 (continuous sky-blue candle #2)
+      { o: 56, h: 62, l: 55, c: 61 }, // 24: Bull 3 (continuous sky-blue candle #3)
+      { o: 61, h: 66, l: 60, c: 65 }, // 25: Bull 4 -> LH (high = 66) (continuous sky-blue candle #4)
+      { o: 65, h: 65, l: 55, c: 56 }, // 26: Bear
+      { o: 56, h: 57, l: 46, c: 47 }, // 27: Bear
+      { o: 47, h: 48, l: 38, c: 39 }, // 28: Bear -> Breaks below Prev LL (44) = Bearish BOS!
+      { o: 39, h: 40, l: 32, c: 34 }, // 29: Bear -> LL (low = 32)
+      { o: 34, h: 44, l: 33, c: 43 }, // 30: Bull (pullback begins)
+      { o: 43, h: 53, l: 42, c: 52 }, // 31: Bull
+      { o: 52, h: 61, l: 51, c: 58 }, // 32: Bull -> Mitigates Refined Bearish Order Flow zone!
+      { o: 58, h: 59, l: 46, c: 47 }, // 33: Bear (bounces lower)
+      { o: 47, h: 48, l: 36, c: 37 }, // 34: Bear
+      { o: 37, h: 38, l: 28, c: 29 }  // 35: Bear
+    ];
+
+    // B-O-S written with hyphens (no commas/spaces) so TTS pronounces the letters continuously without pauses
+    const steps = [
+      {
+        title: "Overview of Order Flow",
+        narration:
+          "Order flow is a set of candles where previous price levels are broken. Let us look at bullish and bearish order flow examples.",
+        camera: { scale: 1.0, centerX: 17.5, centerY: 60 },
+        animDuration: 1100
+      },
+      {
+        title: "Bullish Structure: Prev HH, HL & HH",
+        narration:
+          "In a bullish uptrend, first identify the Previous Higher High, the Higher Low, and the new Higher High formed after the B-O-S.",
+        camera: { scale: 1.75, centerX: 7.5, centerY: 71 },
+        animDuration: 1400
+      },
+      {
+        title: "Bullish Order Flow (HL to Prev HH)",
+        narration:
+          "All the candles spanning between the Higher Low and the Previous Higher High represent the bullish order flow.",
+        camera: { scale: 1.85, centerX: 6.5, centerY: 68 },
+        animDuration: 1300
+      },
+      {
+        title: "Refined Bullish Order Flow",
+        narration:
+          "When there are many candles, we refine the order flow by filtering down to the continuous bearish candles starting from the Higher Low.",
+        camera: { scale: 1.95, centerX: 6.2, centerY: 66 },
+        animDuration: 1300
+      },
+      {
+        title: "Bullish Bounce Off Refined Order Flow",
+        narration:
+          "When price pulls back into that refined order flow zone, buyers step in and price bounces higher.",
+        camera: { scale: 1.7, centerX: 10.5, centerY: 73 },
+        animDuration: 1500
+      },
+      {
+        title: "Bearish Structure: Prev LL, LH & LL",
+        narration:
+          "Now look at the bearish downtrend. Identify the Previous Lower Low, the Lower High, and the new Lower Low formed after the B-O-S.",
+        camera: { scale: 1.75, centerX: 25.5, centerY: 49 },
+        animDuration: 1400
+      },
+      {
+        title: "Bearish Order Flow (LH to Prev LL)",
+        narration:
+          "The candles spanning between the Lower High and the Previous Lower Low represent the bearish order flow.",
+        camera: { scale: 1.85, centerX: 24.5, centerY: 52 },
+        animDuration: 1300
+      },
+      {
+        title: "Refined Bearish Order Flow",
+        narration:
+          "We refine this bearish order flow by filtering down to the continuous bullish candles starting from the Lower High.",
+        camera: { scale: 1.95, centerX: 24.2, centerY: 54 },
+        animDuration: 1300
+      },
+      {
+        title: "Bearish Bounce Off Refined Order Flow",
+        narration:
+          "When price retraces back into that refined order flow zone, sellers step in and price bounces lower.",
+        camera: { scale: 1.7, centerX: 28.5, centerY: 47 },
+        animDuration: 1500
+      },
+      {
+        title: "Full Summary & Outro",
+        narration:
+          "That is how you identify and refine bullish and bearish order flow. A video by X-Felos.",
+        camera: { scale: 1.0, centerX: 17.5, centerY: 60 },
+        animDuration: 1300
+      }
+    ];
+
+    let currentStep = 0;
+    let isPlaying = false;
+    let voiceEnabled = true;
+    let sfxEnabled = true;
+    let stepStartTime = 0;
+    let stepAnimProgress = 0;
+    let prevCamera = { ...steps[0].camera };
+    let currentCamera = { ...steps[0].camera };
+    let nextStepTimeout = null;
+    let speechFinishedForStep = false;
+    let animFinishedForStep = false;
+    let sfxPlayedForStep = false;
+
+    window.__activeUtterance = null;
+
+    let audioCtx = null;
+    function playClickSfx(freq = 620, duration = 0.045) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + duration);
+
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function stopSpeechAndTimers() {
+      clearTimeout(nextStepTimeout);
+      nextStepTimeout = null;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      window.__activeUtterance = null;
+      statusBadge.textContent = isPlaying ? "Playing" : "Ready";
+      statusBadge.classList.remove("speaking");
+    }
+
+    function tryAdvanceAfterStep() {
+      if (!isPlaying) return;
+      if (!animFinishedForStep || !speechFinishedForStep) return;
+
+      clearTimeout(nextStepTimeout);
+      nextStepTimeout = setTimeout(() => {
+        if (!isPlaying) return;
+        if (currentStep < steps.length - 1) {
+          goToStep(currentStep + 1, true);
+        } else {
+          isPlaying = false;
+          playPauseBtn.textContent = "Replay";
+          statusBadge.textContent = "Completed";
+          statusBadge.classList.remove("speaking");
+        }
+      }, 450);
+    }
+
+    // Strict Male Voice Selector
+    function getMaleVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      const enVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
+      const femaleRegex = /Female|Zira|Samantha|Victoria|Karen|Moira|Tessa|Fiona|Veena|Jenny|Aria|Hazel|Susan|Catherine|Linda|Laura|Emily|Sarah|Emma|Amy|Joanna|Salli|Kimberly|Kendra|Ivy|Nicole|Raveena|Aditi|Neerja/i;
+      const maleRegex = /\bMale\b|David|Mark|Daniel|Alex|Guy|Arthur|George|Ryan|Brian|Matthew|Justin|Joey|Russell|James|Thomas|Oliver|Harry|Noah|Liam|Aaron|Fred|Bruce|Ralph|Rishi|Prabhat/i;
+
+      return (
+        enVoices.find((v) => maleRegex.test(v.name) && !femaleRegex.test(v.name)) ||
+        enVoices.find((v) => !femaleRegex.test(v.name)) ||
+        enVoices[0] ||
+        voices[0]
+      );
+    }
+
+    function speakStep(text) {
+      speechFinishedForStep = false;
+      if (!voiceEnabled || !("speechSynthesis" in window)) {
+        speechFinishedForStep = true;
+        tryAdvanceAfterStep();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      window.__activeUtterance = utterance;
+
+      const selectedMale = getMaleVoice();
+      if (selectedMale) {
+        utterance.voice = selectedMale;
+      }
+
+      utterance.rate = 0.98;
+      utterance.pitch = 0.92;
+
+      utterance.onstart = () => {
+        statusBadge.textContent = "Speaking...";
+        statusBadge.classList.add("speaking");
+      };
+
+      utterance.onend = () => {
+        statusBadge.textContent = isPlaying ? "Playing" : "Ready";
+        statusBadge.classList.remove("speaking");
+        speechFinishedForStep = true;
+        tryAdvanceAfterStep();
+      };
+
+      utterance.onerror = () => {
+        statusBadge.textContent = isPlaying ? "Playing" : "Ready";
+        statusBadge.classList.remove("speaking");
+        speechFinishedForStep = true;
+        tryAdvanceAfterStep();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function goToStep(index, autoPlay = isPlaying) {
+      stopSpeechAndTimers();
+      prevCamera = { ...currentCamera };
+      currentStep = Math.max(0, Math.min(steps.length - 1, index));
+      stepStartTime = performance.now();
+      stepAnimProgress = 0;
+      animFinishedForStep = false;
+      speechFinishedForStep = false;
+      sfxPlayedForStep = false;
+
+      stepCounter.textContent = `Step ${currentStep + 1} / ${steps.length}`;
+      subtitleText.textContent = steps[currentStep].narration;
+
+      if (autoPlay) {
+        isPlaying = true;
+        playPauseBtn.textContent = "Pause";
+        statusBadge.textContent = "Playing";
+        speakStep(steps[currentStep].narration);
+      } else {
+        stepAnimProgress = 1;
+        currentCamera = { ...steps[currentStep].camera };
+        animFinishedForStep = true;
+        speechFinishedForStep = true;
+        statusBadge.textContent = "Ready";
+      }
+    }
+
+    function dataToScreen(index, price, cam) {
+      const W = canvas.width;
+      const H = canvas.height;
+      const baseSpanX = 37;
+      const baseMinPrice = 24;
+      const baseMaxPrice = 96;
+      const baseSpanY = baseMaxPrice - baseMinPrice;
+
+      const normX = (index - cam.centerX) / (baseSpanX / cam.scale);
+      const normY = (cam.centerY - price) / (baseSpanY / cam.scale);
+
+      return {
+        x: W * 0.5 + normX * (W * 0.88),
+        y: H * 0.5 + normY * (H * 0.82)
+      };
+    }
+
+    function drawThinLabel(text, x, y, align = "center", baseline = "middle", alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "300 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillStyle = TEXT_COLOR;
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function drawHorizontalLine(x1, x2, y, progress = 1) {
+      const curX = x1 + (x2 - x1) * progress;
+      ctx.save();
+      ctx.strokeStyle = LINE_COLOR;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(curX, y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPolyline(points, progress = 1) {
+      if (points.length < 2 || progress <= 0) return;
+      const totalSegs = points.length - 1;
+      const exactPos = progress * totalSegs;
+      const fullSegs = Math.floor(exactPos);
+      const partial = exactPos - fullSegs;
+
+      ctx.save();
+      ctx.strokeStyle = LINE_COLOR;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+
+      for (let i = 0; i < fullSegs; i++) {
+        ctx.lineTo(points[i + 1].x, points[i + 1].y);
+      }
+
+      if (fullSegs < totalSegs && partial > 0) {
+        const pA = points[fullSegs];
+        const pB = points[fullSegs + 1];
+        ctx.lineTo(pA.x + (pB.x - pA.x) * partial, pA.y + (pB.y - pA.y) * partial);
+      }
+
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawOrderFlowOval(pLeft, pRight, radiusY, progress = 1, alpha = 1) {
+      if (progress <= 0 || alpha <= 0) return;
+
+      const curRightX = pLeft.x + (pRight.x - pLeft.x) * progress;
+      const curRightY = pLeft.y + (pRight.y - pLeft.y) * progress;
+
+      const midX = (pLeft.x + curRightX) / 2;
+      const midY = (pLeft.y + curRightY) / 2;
+      const dx = curRightX - pLeft.x;
+      const dy = curRightY - pLeft.y;
+      const dist = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+      const rx = Math.max(14, dist / 2 + 16);
+      const ry = radiusY * currentCamera.scale;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(midX, midY);
+      ctx.rotate(angle);
+      ctx.fillStyle = ORDER_FLOW_PURPLE;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function render(now) {
+      const step = steps[currentStep];
+      if (isPlaying && !animFinishedForStep) {
+        const elapsed = now - stepStartTime;
+        const rawT = Math.min(1, elapsed / step.animDuration);
+        stepAnimProgress = easeInOutCubic(rawT);
+
+        currentCamera.scale =
+          prevCamera.scale + (step.camera.scale - prevCamera.scale) * stepAnimProgress;
+        currentCamera.centerX =
+          prevCamera.centerX + (step.camera.centerX - prevCamera.centerX) * stepAnimProgress;
+        currentCamera.centerY =
+          prevCamera.centerY + (step.camera.centerY - prevCamera.centerY) * stepAnimProgress;
+
+        if (!sfxPlayedForStep && rawT >= 0.35 && currentStep >= 1 && currentStep <= 8) {
+          sfxPlayedForStep = true;
+          playClickSfx(580 + currentStep * 30);
+        }
+
+        if (rawT >= 1) {
+          animFinishedForStep = true;
+          tryAdvanceAfterStep();
+        }
+      }
+
+      // Pure white background
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      let maxVisibleCandle = candles.length - 1;
+      if (currentStep >= 1 && currentStep <= 3) {
+        maxVisibleCandle = 11;
+      } else if (currentStep === 4) {
+        maxVisibleCandle = 11 + Math.round(stepAnimProgress * 6);
+      } else if (currentStep >= 5 && currentStep <= 7) {
+        maxVisibleCandle = 29;
+      } else if (currentStep === 8) {
+        maxVisibleCandle = 29 + Math.round(stepAnimProgress * 6);
+      }
+
+      const outroFade = currentStep === 9 && stepAnimProgress > 0.45
+        ? Math.max(0, 1 - (stepAnimProgress - 0.45) * 2.2)
+        : 1;
+
+      if (outroFade > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = outroFade;
+
+        // Key Coordinates — Part 1 (Bullish)
+        const startBull = dataToScreen(0, 55, currentCamera);
+        const prevHH = dataToScreen(3, 76, currentCamera);
+        const hlBull = dataToScreen(7, 54, currentCamera);
+        const bosBullEnd = dataToScreen(10, 76, currentCamera);
+        const hhBull = dataToScreen(11, 88, currentCamera);
+        const bearFirstCand = dataToScreen(4, 71, currentCamera);
+
+        // Key Coordinates — Part 2 (Bearish)
+        const startBear = dataToScreen(18, 85, currentCamera);
+        const prevLL = dataToScreen(21, 44, currentCamera);
+        const lhBear = dataToScreen(25, 66, currentCamera);
+        const bosBearEnd = dataToScreen(28, 44, currentCamera);
+        const llBear = dataToScreen(29, 32, currentCamera);
+        const bullFirstCand = dataToScreen(22, 49, currentCamera);
+
+        // 1) Order Flow / Refined Order Flow Ovals
+        if (currentStep >= 2) {
+          const prog = currentStep === 2 ? stepAnimProgress : 1;
+          const alpha = currentStep === 2 ? 1 : 0.22;
+          drawOrderFlowOval(prevHH, hlBull, 24, prog, alpha);
+          if (currentStep === 2 && prog > 0.5) {
+            const lbl = dataToScreen(5.2, 65, currentCamera);
+            drawThinLabel("Order Flow", lbl.x - 42, lbl.y + 12, "right", "middle", Math.min(1, (prog - 0.5) * 2));
+          }
+        }
+
+        if (currentStep >= 3) {
+          const prog = currentStep === 3 ? stepAnimProgress : 1;
+          drawOrderFlowOval(bearFirstCand, hlBull, 17, prog, 1);
+          if (prog > 0.5) {
+            const lbl = dataToScreen(5.6, 62, currentCamera);
+            drawThinLabel("Refined Order Flow", lbl.x - 36, lbl.y + 14, "right", "middle", Math.min(1, (prog - 0.5) * 2));
+          }
+        }
+
+        if (currentStep >= 6) {
+          const prog = currentStep === 6 ? stepAnimProgress : 1;
+          const alpha = currentStep === 6 ? 1 : 0.22;
+          drawOrderFlowOval(prevLL, lhBear, 24, prog, alpha);
+          if (currentStep === 6 && prog > 0.5) {
+            const lbl = dataToScreen(23.2, 55, currentCamera);
+            drawThinLabel("Order Flow", lbl.x - 42, lbl.y - 12, "right", "middle", Math.min(1, (prog - 0.5) * 2));
+          }
+        }
+
+        if (currentStep >= 7) {
+          const prog = currentStep === 7 ? stepAnimProgress : 1;
+          drawOrderFlowOval(bullFirstCand, lhBear, 17, prog, 1);
+          if (prog > 0.5) {
+            const lbl = dataToScreen(23.6, 58, currentCamera);
+            drawThinLabel("Refined Order Flow", lbl.x - 36, lbl.y - 14, "right", "middle", Math.min(1, (prog - 0.5) * 2));
+          }
+        }
+
+        // 2) Candlesticks
+        const candleWidth = Math.max(6, (canvas.width / 54) * currentCamera.scale);
+        candles.forEach((c, idx) => {
+          if (idx > maxVisibleCandle) return;
+          const isBull = c.c >= c.o;
+          const color = isBull ? BULL_COLOR : BEAR_COLOR;
+
+          const topWick = dataToScreen(idx, c.h, currentCamera);
+          const botWick = dataToScreen(idx, c.l, currentCamera);
+          const openPt = dataToScreen(idx, c.o, currentCamera);
+          const closePt = dataToScreen(idx, c.c, currentCamera);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(topWick.x, topWick.y);
+          ctx.lineTo(botWick.x, botWick.y);
+          ctx.stroke();
+
+          const bodyTop = Math.min(openPt.y, closePt.y);
+          const bodyHeight = Math.max(2, Math.abs(closePt.y - openPt.y));
+          ctx.fillStyle = color;
+          ctx.fillRect(openPt.x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
+        });
+
+        // 3) Structure Lines & Small Thin Non-Bold Black Labels
+        if (currentStep >= 1) {
+          const prog = currentStep === 1 ? stepAnimProgress : 1;
+          drawPolyline([startBull, prevHH, hlBull, hhBull], prog);
+
+          if (prog > 0.25) drawThinLabel("Prev HH", prevHH.x, prevHH.y - 14, "center", "bottom", Math.min(1, (prog - 0.2) * 3));
+          if (prog > 0.5) drawThinLabel("HL", hlBull.x, hlBull.y + 15, "center", "top", Math.min(1, (prog - 0.45) * 3));
+
+          if (prog > 0.65) {
+            const bosProg = Math.min(1, (prog - 0.65) / 0.35);
+            drawHorizontalLine(prevHH.x, bosBullEnd.x, prevHH.y, bosProg);
+            if (bosProg > 0.45) {
+              drawThinLabel("BOS", (prevHH.x + bosBullEnd.x) / 2, prevHH.y - 12, "center", "bottom", Math.min(1, (bosProg - 0.45) * 2));
+            }
+          }
+
+          if (prog > 0.88) drawThinLabel("HH", hhBull.x, hhBull.y - 14, "center", "bottom", Math.min(1, (prog - 0.85) * 4));
+        }
+
+        if (currentStep >= 5) {
+          const prog = currentStep === 5 ? stepAnimProgress : 1;
+          drawPolyline([startBear, prevLL, lhBear, llBear], prog);
+
+          if (prog > 0.25) drawThinLabel("Prev LL", prevLL.x, prevLL.y + 15, "center", "top", Math.min(1, (prog - 0.2) * 3));
+          if (prog > 0.5) drawThinLabel("LH", lhBear.x, lhBear.y - 14, "center", "bottom", Math.min(1, (prog - 0.45) * 3));
+
+          if (prog > 0.65) {
+            const bosProg = Math.min(1, (prog - 0.65) / 0.35);
+            drawHorizontalLine(prevLL.x, bosBearEnd.x, prevLL.y, bosProg);
+            if (bosProg > 0.45) {
+              drawThinLabel("BOS", (prevLL.x + bosBearEnd.x) / 2, prevLL.y + 13, "center", "top", Math.min(1, (bosProg - 0.45) * 2));
+            }
+          }
+
+          if (prog > 0.88) drawThinLabel("LL", llBear.x, llBear.y + 15, "center", "top", Math.min(1, (prog - 0.85) * 4));
+        }
+
+        ctx.restore();
+      }
+
+      // Step 10: Clean "A video by X-Felos" outro
+      if (currentStep === 9 && stepAnimProgress > 0.6) {
+        const textAlpha = Math.min(1, (stepAnimProgress - 0.6) / 0.35);
+        ctx.save();
+        ctx.globalAlpha = textAlpha;
+        ctx.font = "400 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+        ctx.fillStyle = "#111111";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("A video by X-Felos", canvas.width / 2, canvas.height / 2);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // Event Listeners
+    playPauseBtn.addEventListener("click", () => {
+      if (isPlaying) {
+        isPlaying = false;
+        stopSpeechAndTimers();
+        playPauseBtn.textContent = "Play";
+        statusBadge.textContent = "Paused";
+      } else {
+        if (currentStep === steps.length - 1 && animFinishedForStep) {
+          goToStep(0, true);
+        } else {
+          goToStep(currentStep, true);
+        }
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      goToStep(currentStep - 1, isPlaying);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      goToStep(currentStep + 1, isPlaying);
+    });
+
+    restartBtn.addEventListener("click", () => {
+      goToStep(0, true);
+    });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = `Voiceover: ${voiceEnabled ? "ON" : "OFF"}`;
+      voiceBtn.classList.toggle("active-toggle", voiceEnabled);
+      if (!voiceEnabled) {
+        stopSpeechAndTimers();
+        if (isPlaying) {
+          speechFinishedForStep = true;
+          tryAdvanceAfterStep();
+        }
+      }
+    });
+
+    sfxBtn.addEventListener("click", () => {
+      sfxEnabled = !sfxEnabled;
+      sfxBtn.textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+      sfxBtn.classList.toggle("active-toggle", sfxEnabled);
+    });
+
+    recordBtn.addEventListener("click", () => {
+      document.body.classList.add("record-mode");
+    });
+
+    exitRecordBtn.addEventListener("click", () => {
+      document.body.classList.remove("record-mode");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.body.classList.remove("record-mode");
+      }
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    goToStep(0, false);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

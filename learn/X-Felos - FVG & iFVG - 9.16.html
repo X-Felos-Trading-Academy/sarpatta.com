@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Clip 4: FVG &amp; iFVG — X-Felos</title>
+<style>
+  :root{--page:#f4f5f7;--card:#fff;--ink:#111;--muted:#6b7280;--line:#e5e7eb;--btn:#fff;--primary:#111;--primary-ink:#fff;--on:#e0f2fe;--on-ink:#0369a1;--bar:#fafafa;
+    box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0f1115;--card:#181b21;--ink:#f3f4f6;--muted:#9ca3af;--line:#2a2e37;--btn:#20242c;--primary:#f3f4f6;--primary-ink:#111;--on:#0c2a3a;--on-ink:#7dd3fc;--bar:#1c2027;color-scheme:dark}}
+  :root[data-theme="dark"]{--page:#0f1115;--card:#181b21;--ink:#f3f4f6;--muted:#9ca3af;--line:#2a2e37;--btn:#20242c;--primary:#f3f4f6;--primary-ink:#111;--on:#0c2a3a;--on-ink:#7dd3fc;--bar:#1c2027;color-scheme:dark}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--page);color:var(--ink);display:flex;justify-content:center;min-height:100%;padding:16px}
+  .app{width:100%;max-width:1080px;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--line);align-self:flex-start}
+  .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line)}
+  .top h1{font-size:15px;font-weight:600}
+  .badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:999px;background:var(--line);color:var(--muted);margin-left:8px}
+  .badge.speaking{background:var(--on);color:var(--on-ink)}
+  .controls{display:flex;flex-wrap:wrap;gap:8px}
+  button{cursor:pointer;font:inherit;font-size:13px;font-weight:500;padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:var(--btn);color:var(--ink)}
+  button:hover{border-color:var(--muted)}
+  button.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+  button.on{background:var(--on);border-color:#38bdf8;color:var(--on-ink)}
+  .stage{aspect-ratio:16/9;background:#fff;margin:0 auto}
+  .stage.portrait{aspect-ratio:9/16;max-width:400px}
+  body.rec .stage.portrait{max-width:none;height:100vh;width:calc(100vh*9/16)}
+  canvas{display:block;width:100%;height:100%;background:#fff}
+  .sub{display:flex;gap:16px;align-items:center;padding:12px 22px;border-top:1px solid var(--line);background:var(--bar);min-height:56px}
+  .step{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .cap{font-size:14px;line-height:1.45;flex:1}
+  body.rec{background:#fff;padding:0}
+  body.rec .app{max-width:100%;border:0;border-radius:0}
+  body.rec .top,body.rec .sub{display:none}
+  #exitRec{display:none;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));opacity:.25;font-size:12px}
+  #exitRec:hover{opacity:1}
+  body.rec #exitRec{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div><h1 style="display:inline">Clip 4: FVG &amp; iFVG Rules</h1><span id="badge" class="badge">Ready</span></div>
+    <div class="controls">
+      <button id="play" class="primary">Play</button>
+      <button id="prev">Prev</button>
+      <button id="next">Next</button>
+      <button id="restart">Restart</button>
+      <button id="voice" class="on">Voiceover: ON</button>
+      <button id="sfx" class="on">SFX: ON</button>
+      <button id="fmt">Format: 9:16</button>
+      <button id="rec">Clean Record Mode</button>
+    </div>
+  </div>
+  <div class="stage portrait" id="stage"><canvas id="cv" width="1280" height="720"></canvas></div>
+  <div class="sub"><div id="stepNo" class="step">Step 1 / 10</div><div id="cap" class="cap">Press Play to begin.</div></div>
+</div>
+<button id="exitRec">Exit Clean Record Mode (Esc)</button>
+
+<script>
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const BULL='#38BDF8', BEAR='#111111', ORANGE='rgba(249,115,22,0.5)', VIOLET='rgba(139,92,246,0.5)', RED='#DC2626', INK='#000';
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+
+/* candle data (idx 17 fixed: its high was below its open) */
+const C=[
+ {o:44,h:48,l:43,c:47},{o:47,h:52,l:46,c:51},{o:51,h:65,l:50,c:64},{o:64,h:66,l:60,c:65},{o:65,h:72,l:64,c:68},
+ {o:68,h:69,l:57,c:62},{o:62,h:63,l:54,c:58},{o:58,h:59,l:46,c:47},{o:47,h:49,l:44,c:46},{o:46,h:50,l:45,c:49},
+ {o:49,h:63,l:49,c:62},{o:62,h:74,l:56,c:73},{o:73,h:77,l:67,c:75},{o:75,h:79,l:72,c:76},{o:76,h:84,l:66,c:78},
+ {o:78,h:81,l:75,c:76},{o:76,h:76,l:68,c:69},{o:64,h:64,l:55,c:57},{o:57,h:64,l:56,c:63},{o:63,h:64,l:62,c:63},
+ {o:63,h:63,l:50,c:51},{o:51,h:54,l:47,c:48},{o:48,h:49,l:44,c:47},{o:47,h:57,l:46,c:52},{o:52,h:60,l:51,c:56},
+ {o:56,h:68,l:55,c:67},{o:67,h:69,l:65,c:68},{o:68,h:70,l:67,c:69},{o:69,h:81,l:68,c:80},{o:80,h:84,l:78,c:82},
+ {o:82,h:83,l:75,c:79},{o:79,h:80,l:73,c:77},{o:77,h:78,l:72,c:76},{o:76,h:77,l:71,c:74},{o:74,h:75,l:64,c:65},
+ {o:65,h:67,l:61,c:63}
+];
+
+/* layout: 4 columns x 2 rows, each panel = title, ruler (shared per row), explanation, candles */
+const PW=270, GAP=40, X0=40, PITCH=352;
+const panels=[
+ {step:1,row:0,col:0,r:[0,4],title:'Bullish FVG',ex:['Candle 1 high and candle 3 low','must not touch.']},
+ {step:2,row:0,col:1,r:[18,22],title:'Bearish FVG',ex:['Candle 1 low and candle 3 high','must not touch.']},
+ {step:3,row:0,col:2,r:[9,13],title:'Volume Gaps (Ignore)',ex:['Two back-to-back gaps are volume','gaps, not an FVG.']},
+ {step:4,row:0,col:3,r:[13,18],title:'Inside Bar (Ignore)',ex:['Candle 1 or 2 is an inside bar of','a mother candle.']},
+ {step:5,row:1,col:0,r:[1,8],title:'Bullish FVG \u2192 Bearish iFVG',ex:['Touched within 3 candles, then a','close below makes it an iFVG.']},
+ {step:6,row:1,col:1,r:[19,26],title:'Bearish FVG \u2192 Bullish iFVG',ex:['Touched within 3 candles, then a','close above makes it an iFVG.']},
+ {step:7,row:1,col:2,r:[27,35],title:'More Than 3 Touches (Avoid as iFVG)',ex:['Still an FVG, but avoid using','it as an iFVG.']}
+];
+panels.forEach(P=>{
+  P.x=0;P.top=0;P.bot=0;
+  const sl=C.slice(P.r[0],P.r[1]+1);
+  P.lo=Math.min(...sl.map(c=>c.l))-2; P.hi=Math.max(...sl.map(c=>c.h))+2;
+  P.sp=PW/(P.r[1]-P.r[0]+1.5);
+  P.X=i=>P.x+(i-P.r[0]+.75)*P.sp;
+  P.Y=v=>P.bot-26-(v-P.lo)/(P.hi-P.lo)*(P.bot-P.top-42);
+});
+
+/* How the voice says the names. Hyphenated so the letters run together with no pause.
+   If your browser voice still stumbles, change only these two values. */
+const SAY_FVG='ef-vee-jee', SAY_IFVG='eye-ef-vee-jee';
+const say=s=>s.replace(/iFVG/g,SAY_IFVG).replace(/FVG/g,SAY_FVG);
+const steps=[
+ {cap:'Let us learn how to find FVG and iFVG, and which setups to ignore. To tell them apart, just mark each with a different color.',dur:1200},
+ {cap:'For a bullish FVG, the first candle high and the third candle low must not touch. Even if the third candle is an inside bar, the gap is valid.',dur:1500},
+ {cap:'For a bearish FVG, the first candle low and the third candle high must not touch.',dur:1400},
+ {cap:'If two consecutive gaps appear back to back, they are volume gaps, not an FVG. Ignore both.',dur:1500},
+ {cap:'Also check for a mother candle. If the first or second candle is an inside bar of a mother candle, ignore the gap.',dur:1500},
+ {cap:'Now iFVG. When price touches a bullish FVG within three touches and then closes below it, it becomes a bearish iFVG.',dur:1700},
+ {cap:'Similarly, when price touches a bearish FVG within three touches and then closes above it, it becomes a bullish iFVG.',dur:1700},
+ {cap:'If more than three candles touch the gap before the close, it is still an FVG, but it is best to avoid using such a gap as an iFVG.',dur:1800},
+ {cap:'Clean FVGs are valid, and an iFVG works best when three or fewer candles touch the gap.',dur:1200},
+ {cap:'A video by X-Felos.',dur:1200}
+];
+steps.forEach(st=>{st.speech=say(st.cap);st.dur*=1.5;});
+
+/* drawing helpers */
+function txt(s,x,y,o={}){ctx.save();ctx.globalAlpha*=o.a??1;ctx.font=`${o.w||300} ${o.sz||13}px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif`;ctx.fillStyle=o.col||INK;ctx.textAlign=o.al||'left';ctx.textBaseline=o.bl||'alphabetic';ctx.fillText(s,x,y);ctx.restore();}
+function box(P,i0,i1,top,bot,col,prog=1,a=1){const x0=P.X(i0),y0=P.Y(top),y1=P.Y(bot);ctx.save();ctx.globalAlpha*=a;ctx.fillStyle=col;ctx.fillRect(x0,y0,(P.X(i1)-x0)*prog,y1-y0);ctx.restore();}
+function cross(x,y,s=7,a=1){ctx.save();ctx.globalAlpha*=a;ctx.strokeStyle=RED;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x-s,y-s);ctx.lineTo(x+s,y+s);ctx.moveTo(x+s,y-s);ctx.lineTo(x-s,y+s);ctx.stroke();ctx.restore();}
+function ruler(y,xa,xb){
+  ctx.save();ctx.strokeStyle='#111';ctx.lineWidth=1;ctx.globalAlpha*=.55;
+  ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(xb,y);ctx.stroke();
+  ctx.lineWidth=.8;ctx.globalAlpha*=.75;ctx.beginPath();
+  for(let x=xa;x<=xb;x+=10){const h=((x-xa)%50===0)?7:3.5;ctx.moveTo(x,y);ctx.lineTo(x,y+h);}
+  ctx.stroke();ctx.restore();
+}
+let cam={cx:0,cy:0,z:1},prevCam={cx:0,cy:0,z:1},camT=1,prevFocus=-1,VW=720,VH=1280,portrait=true,cols=2,rows=4;
+let step=0,playing=false,speechDone=false,animDone=false,sfxDone=false,t0=0,prog=0,timer=null,voiceOn=true,sfxOn=true,audio=null;
+
+function drawPanel(P,k,al=1){
+  const vis=step>=P.step, pr=step===P.step?prog:1;
+  ctx.save();ctx.globalAlpha*=al;
+  ruler(P.rowY+52,P.x-20,P.x+PW+20);
+  txt(P.title,P.x,P.rowY+42,{w:400,sz:15});
+  txt(P.ex[0],P.x,P.rowY+80,{sz:12});txt(P.ex[1],P.x,P.rowY+96,{sz:12});
+  if(vis){
+    const m=clamp((pr-.45)/.3);
+    if(k===0){box(P,1,4.3,60,52,ORANGE,Math.min(1,pr*1.6));if(pr>.6)txt('FVG',P.X(4.4),P.Y(56),{bl:'middle',a:clamp((pr-.6)*2.5)});}
+    if(k===1){box(P,19,22.3,62,54,ORANGE,Math.min(1,pr*1.6));if(pr>.6)txt('FVG',P.X(22.4),P.Y(58),{bl:'middle',a:clamp((pr-.6)*2.5)});}
+    if(k===2){
+      const f=step===3&&pr>.65?Math.max(.15,1-(pr-.65)*2.2):1;
+      box(P,9,11.2,56,50,ORANGE,Math.min(1,pr*2),f);box(P,10,12.2,67,63,ORANGE,Math.min(1,pr*2),f);
+      if(pr>.4){const a=clamp((pr-.4)*2.5);cross(P.X(10.1),P.Y(53),7,a);cross(P.X(11.1),P.Y(65),7,a);txt('Ignore both',P.x+PW/2,P.bot-6,{col:RED,al:'center',a});}
+    }
+    if(k===3){
+      const f=step===4&&pr>.65?Math.max(.15,1-(pr-.65)*2.2):1;
+      ctx.save();ctx.strokeStyle='#94A3B8';ctx.setLineDash([4,3]);ctx.lineWidth=1.1;
+      const a0=P.X(13.7),b0=P.Y(84),a1=P.X(16.3),b1=P.Y(66);ctx.strokeRect(a0,b0,a1-a0,b1-b0);ctx.restore();
+      txt('Mother candle',P.X(15),P.Y(84)-6,{al:'center'});
+      box(P,15,17.2,75,64,ORANGE,Math.min(1,pr*2),f);
+      if(pr>.4){const a=clamp((pr-.4)*2.5);cross(P.X(16.1),P.Y(69.5),8,a);txt('Inside bar (ignore)',P.x+PW/2,P.bot-6,{col:RED,al:'center',a});}
+    }
+    if(k===4||k===5){
+      const up=k===4, [i0,i1,top,bot,e]=up?[1,7.2,60,52,7.4]:[19,25.2,62,54,25.4];
+      const q=up?[[5,57],[6,54]]:[[23,57],[24,60]];
+      const grow=Math.min(1,pr*3);
+      box(P,i0,i1,top,bot,ORANGE,grow,step===P.step?1-m:(step>P.step?0:1));
+      box(P,i0,i1,top,bot,VIOLET,grow,step===P.step?m:(step>P.step?1:0));
+      const conv=step>P.step||(step===P.step&&m>.5);
+      txt(conv?'iFVG':'FVG',P.X(e),P.Y((top+bot)/2),{bl:'middle',a:clamp((pr-.2)*3)});
+      if(step===P.step||step>P.step)q.forEach(([i,v],n)=>txt(String(n+1),P.X(i),P.Y(v)+(up?12:-8),{al:'center',a:clamp((pr-.3-n*.1)*3)}));
+    }
+    if(k===6){
+      box(P,27,34.2,78,70,ORANGE,Math.min(1,pr*2));
+      if(pr>.5)txt('FVG',P.X(34.4),P.Y(74),{bl:'middle',a:clamp((pr-.5)*2.5)});
+      [[30,75],[31,73],[32,72],[33,71]].forEach(([i,v],n)=>{if(pr>.15+n*.1)txt(String(n+1),P.X(i),P.Y(v)+12,{al:'center',col:n===3?RED:INK});});
+      if(pr>.55){const a=clamp((pr-.55)*2.5);txt('>3 touches: avoid as iFVG',P.x+PW/2,P.bot-6,{col:RED,al:'center',a});}
+    }
+  }
+  // candles
+  const cw=Math.max(5,P.sp*.5);
+  for(let i=P.r[0];i<=P.r[1];i++){
+    const c=C[i],col=c.c>=c.o?BULL:BEAR,x=P.X(i);
+    ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(x,P.Y(c.h));ctx.lineTo(x,P.Y(c.l));ctx.stroke();
+    ctx.fillRect(x-cw/2,Math.min(P.Y(c.o),P.Y(c.c)),cw,Math.max(2,Math.abs(P.Y(c.o)-P.Y(c.c))));
+  }
+  ctx.restore();
+}
+
+function layout(){
+  cols=portrait?2:4;const GP=PW+GAP;
+  panels.forEach((P,k)=>{const rr=Math.floor(k/cols),c=k%cols;P.rowY=rr*PITCH;P.x=X0+c*GP;P.top=P.rowY+112;P.bot=P.rowY+336;});
+  rows=Math.ceil(8/cols);
+}
+const focusOf=s=>s>=8?-1:(s===0?0:s-1);
+function target(s){
+  if(s>=8){const w=cols*(PW+GAP)-GAP;return{cx:X0+w/2,cy:rows*PITCH/2+6,z:Math.min(VW*.94/(w+40),VH*.94/(rows*PITCH))};}
+  const P=panels[focusOf(s)];
+  return{cx:P.x+PW/2,cy:P.rowY+181,z:Math.min(VW*.9/(PW+40),VH*.9/330)};
+}
+function drawLegend(al){
+  const k=7,rr=Math.floor(k/cols),c=k%cols,lx=X0+c*(PW+GAP),ly=rr*PITCH;
+  ctx.save();ctx.globalAlpha*=al;
+  txt('Legend',lx,ly+42,{w:400,sz:15});
+  ctx.fillStyle=ORANGE;ctx.fillRect(lx,ly+112,16,16);txt('FVG',lx+26,ly+121,{bl:'middle'});
+  ctx.fillStyle=VIOLET;ctx.fillRect(lx,ly+142,16,16);txt('iFVG',lx+26,ly+151,{bl:'middle'});
+  cross(lx+8,ly+181,6);txt('Ignore',lx+26,ly+181,{bl:'middle'});txt('Any two different colors work.',lx,ly+216,{sz:12});
+  ctx.restore();
+}
+const lerp=(a,b,t)=>a+(b-a)*t;
+function render(now){
+  if(playing&&!animDone){
+    const raw=clamp((now-t0)/steps[step].dur);
+    camT=ease(clamp(raw/.4));prog=ease(clamp((raw-.3)/.7));
+    if(!sfxDone&&raw>=.5&&step>=1&&step<=7){sfxDone=true;click(580+step*35);}
+    if(raw>=1){animDone=true;advance();}
+  }
+  const tg=target(step);
+  cam={cx:lerp(prevCam.cx,tg.cx,camT),cy:lerp(prevCam.cy,tg.cy,camT),z:lerp(prevCam.z,tg.z,camT)};
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#FFF';ctx.fillRect(0,0,VW,VH);
+  const fade=step===9?Math.max(0,1-prog*1.4):1;
+  if(fade>.01){
+    ctx.save();ctx.translate(VW/2,VH/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.cx,-cam.cy);
+    ctx.globalAlpha=fade;
+    if(step>=8){
+      const a=step===8?camT:1,w=cols*(PW+GAP)-GAP;
+      ctx.save();ctx.globalAlpha*=a;for(let rr=0;rr<rows;rr++)ruler(rr*PITCH+52,X0,X0+w);ctx.restore();
+      panels.forEach((P,k)=>drawPanel(P,k,k===6?1:a));
+      drawLegend(a);
+    }else{
+      const a=focusOf(step);
+      if(prevFocus>=0&&prevFocus!==a&&camT<1)drawPanel(panels[prevFocus],prevFocus,1-clamp(camT*1.3));
+      drawPanel(panels[a],a,1);
+    }
+    ctx.restore();
+  }
+  if(step===9&&prog>.35){ctx.save();ctx.globalAlpha=clamp((prog-.35)/.55);ctx.font="400 26px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";ctx.fillStyle='#111';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('A video by X-Felos',VW/2,VH/2);ctx.restore();}
+  requestAnimationFrame(render);
+}
+function setFormat(p){
+  portrait=p;VW=p?720:1280;VH=p?1280:720;cv.width=VW;cv.height=VH;
+  $('stage').classList.toggle('portrait',p);$('fmt').textContent='Format: '+(p?'9:16':'16:9');
+  layout();cam=target(step);prevCam={...cam};camT=1;prevFocus=-1;
+}
+
+/* audio + speech */
+function click(f=620,d=.045){if(!sfxOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain(),n=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.25,n+d);
+  g.gain.setValueAtTime(.05,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(audio.destination);o.start();o.stop(n+d);}catch(e){}}
+function badge(s,sp){$('badge').textContent=s;$('badge').classList.toggle('speaking',!!sp);}
+function stopAll(){clearTimeout(timer);timer=null;if('speechSynthesis' in window)speechSynthesis.cancel();window.__u=null;badge(playing?'Playing':'Ready');}
+function advance(){
+  if(!playing||!animDone||!speechDone)return;
+  clearTimeout(timer);
+  timer=setTimeout(()=>{if(!playing)return;if(step<steps.length-1)go(step+1,true);else{playing=false;$('play').textContent='Replay';badge('Completed');}},450);
+}
+function speak(s){
+  speechDone=false;
+  if(!voiceOn||!('speechSynthesis' in window)){speechDone=true;advance();return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(s);window.__u=u;
+  const v=speechSynthesis.getVoices();
+  const IN=v.filter(x=>/^en[-_]IN$/i.test(x.lang));
+  const pick=IN.find(x=>/rishi|ravi|prabhat|male/i.test(x.name))||IN[0]||v.find(x=>/^en/i.test(x.lang));
+  u.lang='en-IN';
+  if(pick)u.voice=pick;u.rate=.96;u.pitch=.9;
+  u.onstart=()=>badge('Speaking...',true);
+  u.onend=u.onerror=()=>{badge(playing?'Playing':'Ready');speechDone=true;advance();};
+  speechSynthesis.speak(u);
+}
+function go(i,auto=playing){
+  stopAll();prevCam={...cam};prevFocus=focusOf(step);step=clamp(i,0,steps.length-1);camT=0;t0=performance.now();prog=0;animDone=false;speechDone=false;sfxDone=false;
+  $('stepNo').textContent=`Step ${step+1} / ${steps.length}`;$('cap').textContent=steps[step].cap;
+  if(auto){playing=true;$('play').textContent='Pause';badge('Playing');speak(steps[step].speech);}
+  else{prog=1;camT=1;cam=target(step);prevCam={...cam};prevFocus=-1;animDone=true;speechDone=true;badge('Ready');}
+}
+$('play').onclick=()=>{
+  if(playing){playing=false;stopAll();$('play').textContent='Play';badge('Paused');}
+  else go(step===steps.length-1&&animDone?0:step,true);
+};
+$('prev').onclick=()=>go(step-1,playing);
+$('next').onclick=()=>go(step+1,playing);
+$('restart').onclick=()=>go(0,true);
+$('voice').onclick=()=>{voiceOn=!voiceOn;$('voice').textContent='Voiceover: '+(voiceOn?'ON':'OFF');$('voice').classList.toggle('on',voiceOn);if(!voiceOn){stopAll();if(playing){speechDone=true;advance();}}};
+$('sfx').onclick=()=>{sfxOn=!sfxOn;$('sfx').textContent='SFX: '+(sfxOn?'ON':'OFF');$('sfx').classList.toggle('on',sfxOn);};
+$('fmt').onclick=()=>setFormat(!portrait);
+$('rec').onclick=()=>document.body.classList.add('rec');
+$('exitRec').onclick=()=>document.body.classList.remove('rec');
+addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('rec');});
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+setFormat(true);go(0,false);requestAnimationFrame(render);
+</script>
+</body>
+</html>

@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clip 7: Proper Swing High &amp; Swing Low Rules — By X-Felos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f5f7;
+      color: #111111;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 1080px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      border: 1px solid #e5e7eb;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: #ffffff;
+      border-bottom: 1px solid #eceef2;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-group h1 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111111;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #475569;
+      transition: all 0.2s ease;
+    }
+
+    .badge.speaking {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111111;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    button.primary {
+      background: #111111;
+      color: #ffffff;
+      border-color: #111111;
+    }
+
+    button.primary:hover {
+      background: #27272a;
+    }
+
+    button.active-toggle {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      color: #0369a1;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #ffffff;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+    }
+
+    .subtitle-bar {
+      padding: 14px 24px;
+      background: #fafafa;
+      border-top: 1px solid #eceef2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 58px;
+    }
+
+    .step-counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      white-space: nowrap;
+    }
+
+    .subtitle-text {
+      font-size: 14px;
+      color: #1f2937;
+      line-height: 1.45;
+      flex: 1;
+    }
+
+    body.record-mode {
+      background: #ffffff;
+      padding: 0;
+    }
+
+    body.record-mode .app-container {
+      max-width: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.record-mode .top-bar,
+    body.record-mode .subtitle-bar {
+      display: none;
+    }
+
+    .exit-record-btn {
+      display: none;
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 50;
+      opacity: 0.25;
+      font-size: 12px;
+      padding: 6px 12px;
+    }
+
+    .exit-record-btn:hover {
+      opacity: 1;
+    }
+
+    body.record-mode .exit-record-btn {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>Clip 7: Proper Swing High &amp; Swing Low Identification</h1>
+        <span id="statusBadge" class="badge">Ready</span>
+      </div>
+      <div class="controls">
+        <button id="playPauseBtn" class="primary">Play</button>
+        <button id="prevBtn">Prev</button>
+        <button id="nextBtn">Next</button>
+        <button id="restartBtn">Restart</button>
+        <button id="voiceBtn" class="active-toggle">Voiceover: ON</button>
+        <button id="sfxBtn" class="active-toggle">SFX: ON</button>
+        <button id="recordBtn">Clean Record Mode</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrapper">
+      <canvas id="chartCanvas" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="subtitle-bar">
+      <div id="stepCounter" class="step-counter">Step 1 / 9</div>
+      <div id="subtitleText" class="subtitle-text">
+        Press Play to begin the speech-synced Swing High and Swing Low identification guide.
+      </div>
+    </div>
+  </div>
+
+  <button id="exitRecordBtn" class="exit-record-btn">Exit Clean Record Mode (Esc)</button>
+
+  <script>
+    const canvas = document.getElementById("chartCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const sfxBtn = document.getElementById("sfxBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const exitRecordBtn = document.getElementById("exitRecordBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const stepCounter = document.getElementById("stepCounter");
+    const subtitleText = document.getElementById("subtitleText");
+
+    // Exact Color Palette
+    const BULL_COLOR = "#38BDF8"; // Sky blue bullish
+    const BEAR_COLOR = "#111111"; // Black bearish
+    const TEXT_COLOR = "#000000";
+    const PALE_GREEN_DOT = "#86EFAC"; // Pale green for Swing High dot
+    const PALE_RED_DOT = "#FCA5A5";   // Pale red for Swing Low dot
+    const INVALID_RED = "#DC2626";
+    const MOTHER_STROKE = "#64748B";
+
+    // Complete 29-candle dataset with all valid & invalid swing cases
+    const candles = [
+      { o: 58, h: 63, l: 57, c: 62 }, // 0
+      { o: 62, h: 68, l: 60, c: 67 }, // 1: Left of Basic Swing High
+      { o: 67, h: 74, l: 65, c: 71 }, // 2: VALID SWING HIGH (high 74)
+      { o: 71, h: 69, l: 59, c: 60 }, // 3: Right of Basic Swing High
+      { o: 60, h: 61, l: 55, c: 56 }, // 4: Left of Basic Swing Low
+      { o: 56, h: 58, l: 51, c: 54 }, // 5: VALID SWING LOW (low 51)
+      { o: 54, h: 64, l: 56, c: 63 }, // 6: Right of Basic Swing Low
+      { o: 63, h: 76, l: 58, c: 74 }, // 7: VALID SWING HIGH (mid candle IS mother of right inside bar idx 8)
+      { o: 74, h: 72, l: 61, c: 65 }, // 8: Right candle is an inside bar of idx 7 -> Valid setup!
+      { o: 65, h: 74, l: 63, c: 71 }, // 9
+      { o: 71, h: 82, l: 56, c: 79 }, // 10: VALID SWING HIGH (82) & SWING LOW (56) (mother candle of 11 & 12)
+      { o: 79, h: 78, l: 64, c: 67 }, // 11: Inside bar 1 of idx 10
+      { o: 67, h: 80, l: 61, c: 75 }, // 12: INVALID — Both Mid (12) & Left (11) share Mother (10)
+      { o: 75, h: 75, l: 63, c: 66 }, // 13
+      { o: 66, h: 74, l: 55, c: 58 }, // 14: Mother candle for idx 15 (low 55)
+      { o: 58, h: 70, l: 58, c: 67 }, // 15: Left candle is inside bar of idx 14
+      { o: 67, h: 62, l: 48, c: 50 }, // 16: VALID SWING LOW (low 48 < mother low 55 & right low 52)
+      { o: 50, h: 66, l: 52, c: 64 }, // 17
+      { o: 64, h: 75, l: 57, c: 72 }, // 18: VALID SWING HIGH (mother candle of inside bar idx 19)
+      { o: 72, h: 72, l: 60, c: 63 }, // 19: Left candle is inside bar of idx 18
+      { o: 63, h: 83, l: 69, c: 81 }, // 20: VALID SWING HIGH (high 83 > mother high 75 & right high 78)
+      { o: 81, h: 78, l: 65, c: 68 }, // 21
+      { o: 68, h: 73, l: 63, c: 71 }, // 22: Left of Case 7 Swing High
+      { o: 71, h: 85, l: 68, c: 82 }, // 23: VALID SWING HIGH (mid candle IS mother of inside bar idx 24)
+      { o: 82, h: 81, l: 71, c: 74 }, // 24: Right candle is inside bar of idx 23 -> Valid
+      { o: 74, h: 72, l: 57, c: 58 }, // 25: Left of Case 7 Swing Low
+      { o: 58, h: 63, l: 46, c: 49 }, // 26: VALID SWING LOW (mid candle IS mother of inside bar idx 27)
+      { o: 49, h: 60, l: 50, c: 58 }, // 27: Right candle is inside bar of idx 26 -> Valid
+      { o: 58, h: 69, l: 56, c: 67 }  // 28
+    ];
+
+    const steps = [
+      {
+        title: "Why Proper Swing Highs & Lows Matter",
+        narration:
+          "Finding proper swing highs and swing lows is essential to filter and refine key levels, and it plays a major role in upcoming sessions.",
+        camera: { scale: 1.0, centerX: 14.0, centerY: 65 },
+        animDuration: 1200
+      },
+      {
+        title: "Basic Swing High & Swing Low Rules",
+        narration:
+          "For a valid swing high, the middle candle high must be higher than both the left and right candle highs. For a valid swing low, the middle candle low must be lower than both adjacent candle lows.",
+        camera: { scale: 2.1, centerX: 3.5, centerY: 63 },
+        animDuration: 1400
+      },
+      {
+        title: "Valid Rule: Right Candle Is an Inside Bar",
+        narration:
+          "When the right-side candle of a middle candle is an inside bar, that setup is completely valid because the middle swing candle itself is the mother candle.",
+        camera: { scale: 2.35, centerX: 7.6, centerY: 67 },
+        animDuration: 1400
+      },
+      {
+        title: "Invalid Rule: Left Candle Is an Inside Bar (Shared Mother)",
+        narration:
+          "Only when the left-side candle is an inside bar sharing the same mother candle do we ignore that middle candle. Here, the mother candle itself forms the valid swing high and swing low.",
+        camera: { scale: 2.25, centerX: 11.2, centerY: 69 },
+        animDuration: 1500
+      },
+      {
+        title: "Valid Swing Low with Left Inside Bar (Check Mother Low)",
+        narration:
+          "If the middle candle breaks outside and its left candle is an inside bar, check the mother candle. For a swing low, the mother candle low must be higher than the middle candle low.",
+        camera: { scale: 2.25, centerX: 15.5, centerY: 61 },
+        animDuration: 1600
+      },
+      {
+        title: "Valid Swing High with Left Inside Bar (Check Mother High)",
+        narration:
+          "Similarly, when finding a swing high with a left inside bar, verify that the mother candle high is lower than the middle candle high.",
+        camera: { scale: 2.2, centerX: 19.2, centerY: 70 },
+        animDuration: 1600
+      },
+      {
+        title: "Additional Right Inside Bar Examples",
+        narration:
+          "Here are two more valid swing high and swing low examples where the right-side candle is an inside bar inside the middle mother candle.",
+        camera: { scale: 2.05, centerX: 25.0, centerY: 65 },
+        animDuration: 1500
+      },
+      {
+        title: "Full Filtered Swing Summary",
+        narration:
+          "Zooming out, every false inside-bar swing is filtered out, leaving every true structural swing high and swing low clearly marked.",
+        camera: { scale: 1.0, centerX: 14.0, centerY: 65 },
+        animDuration: 1200
+      },
+      {
+        title: "Outro",
+        narration:
+          "A video by X-Felos.",
+        camera: { scale: 1.0, centerX: 14.0, centerY: 65 },
+        animDuration: 1100
+      }
+    ];
+
+    let currentStep = 0;
+    let isPlaying = false;
+    let voiceEnabled = true;
+    let sfxEnabled = true;
+    let stepStartTime = 0;
+    let stepAnimProgress = 0;
+    let prevCamera = { ...steps[0].camera };
+    let currentCamera = { ...steps[0].camera };
+    let nextStepTimeout = null;
+    let speechFinishedForStep = false;
+    let animFinishedForStep = false;
+    let sfxPlayedForStep = false;
+
+    window.__activeUtterance = null;
+
+    let audioCtx = null;
+    function playClickSfx(freq = 620, duration = 0.045) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + duration);
+
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function stopSpeechAndTimers() {
+      clearTimeout(nextStepTimeout);
+      nextStepTimeout = null;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      window.__activeUtterance = null;
+      statusBadge.textContent = isPlaying ? "Playing" : "Ready";
+      statusBadge.classList.remove("speaking");
+    }
+
+    function tryAdvanceAfterStep() {
+      if (!isPlaying) return;
+      if (!animFinishedForStep || !speechFinishedForStep) return;
+
+      clearTimeout(nextStepTimeout);
+      nextStepTimeout = setTimeout(() => {
+        if (!isPlaying) return;
+        if (currentStep < steps.length - 1) {
+          goToStep(currentStep + 1, true);
+        } else {
+          isPlaying = false;
+          playPauseBtn.textContent = "Replay";
+          statusBadge.textContent = "Completed";
+          statusBadge.classList.remove("speaking");
+        }
+      }, 450);
+    }
+
+    // Strict Male Voice Selector
+    function getMaleVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      const enVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
+      const femaleRegex = /Female|Zira|Samantha|Victoria|Karen|Moira|Tessa|Fiona|Veena|Jenny|Aria|Hazel|Susan|Catherine|Linda|Laura|Emily|Sarah|Emma|Amy|Joanna|Salli|Kimberly|Kendra|Ivy|Nicole|Raveena|Aditi|Neerja/i;
+      const maleRegex = /\bMale\b|David|Mark|Daniel|Alex|Guy|Arthur|George|Ryan|Brian|Matthew|Justin|Joey|Russell|James|Thomas|Oliver|Harry|Noah|Liam|Aaron|Fred|Bruce|Ralph|Rishi|Prabhat/i;
+
+      return (
+        enVoices.find((v) => maleRegex.test(v.name) && !femaleRegex.test(v.name)) ||
+        enVoices.find((v) => !femaleRegex.test(v.name)) ||
+        enVoices[0] ||
+        voices[0]
+      );
+    }
+
+    function speakStep(text) {
+      speechFinishedForStep = false;
+      if (!voiceEnabled || !("speechSynthesis" in window)) {
+        speechFinishedForStep = true;
+        tryAdvanceAfterStep();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      window.__activeUtterance = utterance;
+
+      const selectedMale = getMaleVoice();
+      if (selectedMale) {
+        utterance.voice = selectedMale;
+      }
+
+      utterance.rate = 0.98;
+      utterance.pitch = 0.92;
+
+      utterance.onstart = () => {
+        statusBadge.textContent = "Speaking...";
+        statusBadge.classList.add("speaking");
+      };
+
+      utterance.onend = () => {
+        statusBadge.textContent = isPlaying ? "Playing" : "Ready";
+        statusBadge.classList.remove("speaking");
+        speechFinishedForStep = true;
+        tryAdvanceAfterStep();
+      };
+
+      utterance.onerror = () => {
+        statusBadge.textContent = isPlaying ? "Playing" : "Ready";
+        statusBadge.classList.remove("speaking");
+        speechFinishedForStep = true;
+        tryAdvanceAfterStep();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function goToStep(index, autoPlay = isPlaying) {
+      stopSpeechAndTimers();
+      prevCamera = { ...currentCamera };
+      currentStep = Math.max(0, Math.min(steps.length - 1, index));
+      stepStartTime = performance.now();
+      stepAnimProgress = 0;
+      animFinishedForStep = false;
+      speechFinishedForStep = false;
+      sfxPlayedForStep = false;
+
+      stepCounter.textContent = `Step ${currentStep + 1} / ${steps.length}`;
+      subtitleText.textContent = steps[currentStep].narration;
+
+      if (autoPlay) {
+        isPlaying = true;
+        playPauseBtn.textContent = "Pause";
+        statusBadge.textContent = "Playing";
+        speakStep(steps[currentStep].narration);
+      } else {
+        stepAnimProgress = 1;
+        currentCamera = { ...steps[currentStep].camera };
+        animFinishedForStep = true;
+        speechFinishedForStep = true;
+        statusBadge.textContent = "Ready";
+      }
+    }
+
+    function dataToScreen(index, price, cam) {
+      const W = canvas.width;
+      const H = canvas.height;
+      const baseSpanX = 30;
+      const baseMinPrice = 40;
+      const baseMaxPrice = 92;
+      const baseSpanY = baseMaxPrice - baseMinPrice;
+
+      const normX = (index - cam.centerX) / (baseSpanX / cam.scale);
+      const normY = (cam.centerY - price) / (baseSpanY / cam.scale);
+
+      return {
+        x: W * 0.5 + normX * (W * 0.88),
+        y: H * 0.5 + normY * (H * 0.82)
+      };
+    }
+
+    function drawThinLabel(text, x, y, align = "center", baseline = "middle", alpha = 1, color = TEXT_COLOR) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "300 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    // Pale green dot above Swing High, pale red dot below Swing Low
+    function drawSwingDot(index, price, isHigh, alpha = 1, showLabel = true) {
+      if (alpha <= 0) return;
+      const pt = dataToScreen(index, price, currentCamera);
+      const offsetY = isHigh ? -11 : 11;
+      const labelOffsetY = isHigh ? -20 : 20;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = isHigh ? PALE_GREEN_DOT : PALE_RED_DOT;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y + offsetY, 4.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = isHigh ? "#22C55E" : "#EF4444";
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+      ctx.restore();
+
+      if (showLabel) {
+        drawThinLabel(
+          isHigh ? "Swing High" : "Swing Low",
+          pt.x,
+          pt.y + labelOffsetY,
+          "center",
+          isHigh ? "bottom" : "top",
+          alpha
+        );
+      }
+    }
+
+    function drawMotherBracket(idxStart, idxEnd, priceHigh, priceLow, labelText, alpha = 1, labelBelow = false) {
+      if (alpha <= 0) return;
+      const p1 = dataToScreen(idxStart - 0.42, priceHigh, currentCamera);
+      const p2 = dataToScreen(idxEnd + 0.42, priceLow, currentCamera);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = MOTHER_STROKE;
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y);
+      ctx.restore();
+
+      if (labelText) {
+        if (labelBelow) {
+          drawThinLabel(labelText, (p1.x + p2.x) / 2, p2.y + 8, "center", "top", alpha, "#475569");
+        } else {
+          drawThinLabel(labelText, (p1.x + p2.x) / 2, p1.y - 8, "center", "bottom", alpha, "#475569");
+        }
+      }
+    }
+
+    function drawCrossMark(x, y, size = 6.5, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = INVALID_RED;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x - size, y - size);
+      ctx.lineTo(x + size, y + size);
+      ctx.moveTo(x + size, y - size);
+      ctx.lineTo(x - size, y + size);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render(now) {
+      const step = steps[currentStep];
+      if (isPlaying && !animFinishedForStep) {
+        const elapsed = now - stepStartTime;
+        const rawT = Math.min(1, elapsed / step.animDuration);
+        stepAnimProgress = easeInOutCubic(rawT);
+
+        currentCamera.scale =
+          prevCamera.scale + (step.camera.scale - prevCamera.scale) * stepAnimProgress;
+        currentCamera.centerX =
+          prevCamera.centerX + (step.camera.centerX - prevCamera.centerX) * stepAnimProgress;
+        currentCamera.centerY =
+          prevCamera.centerY + (step.camera.centerY - prevCamera.centerY) * stepAnimProgress;
+
+        if (!sfxPlayedForStep && rawT >= 0.35 && currentStep >= 1 && currentStep <= 6) {
+          sfxPlayedForStep = true;
+          playClickSfx(580 + currentStep * 32);
+        }
+
+        if (rawT >= 1) {
+          animFinishedForStep = true;
+          tryAdvanceAfterStep();
+        }
+      }
+
+      // Pure white background
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Outro fade on Step 9 (index 8)
+      const outroFade = currentStep === 8 && stepAnimProgress > 0.45
+        ? Math.max(0, 1 - (stepAnimProgress - 0.45) * 2.2)
+        : 1;
+
+      if (outroFade > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = outroFade;
+
+        // Draw Candlesticks
+        const candleWidth = Math.max(7, (canvas.width / 42) * currentCamera.scale);
+        candles.forEach((c, idx) => {
+          const isBull = c.c >= c.o;
+          const color = isBull ? BULL_COLOR : BEAR_COLOR;
+
+          const topWick = dataToScreen(idx, c.h, currentCamera);
+          const botWick = dataToScreen(idx, c.l, currentCamera);
+          const openPt = dataToScreen(idx, c.o, currentCamera);
+          const closePt = dataToScreen(idx, c.c, currentCamera);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.moveTo(topWick.x, topWick.y);
+          ctx.lineTo(botWick.x, botWick.y);
+          ctx.stroke();
+
+          const bodyTop = Math.min(openPt.y, closePt.y);
+          const bodyHeight = Math.max(2, Math.abs(closePt.y - openPt.y));
+          ctx.fillStyle = color;
+          ctx.fillRect(openPt.x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
+        });
+
+        // 1) Step 2+ (idx >= 1): Basic Valid Swing High (idx 2, high 74) & Swing Low (idx 5, low 51)
+        if (currentStep >= 1) {
+          const prog = currentStep === 1 ? stepAnimProgress : 1;
+          if (prog > 0.25) {
+            drawSwingDot(2, 74, true, Math.min(1, (prog - 0.25) * 2.5), true);
+          }
+          if (prog > 0.55) {
+            drawSwingDot(5, 51, false, Math.min(1, (prog - 0.55) * 2.5), true);
+          }
+        }
+
+        // 2) Step 3+ (idx >= 2): Valid Setup — Right Candle (idx 8) Is an Inside Bar of Mid Swing High (idx 7, high 76)
+        if (currentStep >= 2) {
+          const prog = currentStep === 2 ? stepAnimProgress : 1;
+          if (currentStep === 2) {
+            // Place bracket label below box so it never collides with "Swing High" above idx 7
+            drawMotherBracket(7, 8, 76, 58, "Right Inside Bar (Valid Setup)", prog, true);
+          }
+          if (prog > 0.35) {
+            drawSwingDot(7, 76, true, Math.min(1, (prog - 0.35) * 2.2), true);
+          }
+        }
+
+        // 3) Step 4+ (idx >= 3): Shared Mother Candle (idx 10: Swing High 82 & Swing Low 56) + Invalid Left Inside Bar (idx 12)
+        if (currentStep >= 3) {
+          const prog = currentStep === 3 ? stepAnimProgress : 1;
+          if (currentStep === 3) {
+            drawMotherBracket(10, 12, 82, 56, "", prog);
+            if (prog > 0.4) {
+              const xAlpha = Math.min(1, (prog - 0.4) * 2.2);
+              const badPt = dataToScreen(12, 80, currentCamera);
+              drawCrossMark(badPt.x, badPt.y - 10, 5.5, xAlpha);
+              drawThinLabel("Left Inside (Ignore)", badPt.x, badPt.y - 20, "center", "bottom", xAlpha, INVALID_RED);
+            }
+          }
+          if (prog > 0.5) {
+            const dotAlpha = Math.min(1, (prog - 0.5) * 2.2);
+            drawSwingDot(10, 82, true, dotAlpha, true);
+            drawSwingDot(10, 56, false, dotAlpha, true);
+          }
+        }
+
+        // 4) Step 5+ (idx >= 4): Valid Swing Low with Left Inside Bar (idx 16, low 48 < Mother idx 14 low 55)
+        if (currentStep >= 4) {
+          const prog = currentStep === 4 ? stepAnimProgress : 1;
+          if (currentStep === 4) {
+            drawMotherBracket(14, 15, 74, 55, "Mother Low (55) > Mid Low (48)", prog, false);
+          }
+          if (prog > 0.45) {
+            drawSwingDot(16, 48, false, Math.min(1, (prog - 0.45) * 2.2), true);
+          }
+        }
+
+        // 5) Step 6+ (idx >= 5): Valid Mother Swing High (idx 18, high 75) & Valid Swing High with Left Inside Bar (idx 20, high 83)
+        if (currentStep >= 5) {
+          const prog = currentStep === 5 ? stepAnimProgress : 1;
+          if (currentStep === 5) {
+            drawMotherBracket(18, 19, 75, 57, "Mother High (75) < Mid High (83)", prog, true);
+          }
+          if (prog > 0.4) {
+            const dotAlpha = Math.min(1, (prog - 0.4) * 2.2);
+            drawSwingDot(18, 75, true, dotAlpha, true);
+            drawSwingDot(20, 83, true, dotAlpha, true);
+          }
+        }
+
+        // 6) Step 7+ (idx >= 6): Valid Swing High (idx 23, high 85) & Swing Low (idx 26, low 46) when Right Candle is Inside Bar
+        if (currentStep >= 6) {
+          const prog = currentStep === 6 ? stepAnimProgress : 1;
+          if (currentStep === 6) {
+            drawMotherBracket(23, 24, 85, 68, "Right Inside Bar (Valid)", prog, true);
+            drawMotherBracket(26, 27, 63, 46, "Right Inside Bar (Valid)", prog, false);
+          }
+          if (prog > 0.35) {
+            drawSwingDot(23, 85, true, Math.min(1, (prog - 0.35) * 2.2), true);
+          }
+          if (prog > 0.55) {
+            drawSwingDot(26, 46, false, Math.min(1, (prog - 0.55) * 2.2), true);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // Step 9: Clean "A video by X-Felos" outro
+      if (currentStep === 8 && stepAnimProgress > 0.6) {
+        const textAlpha = Math.min(1, (stepAnimProgress - 0.6) / 0.35);
+        ctx.save();
+        ctx.globalAlpha = textAlpha;
+        ctx.font = "400 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+        ctx.fillStyle = "#111111";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("A video by X-Felos", canvas.width / 2, canvas.height / 2);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // Event Listeners
+    playPauseBtn.addEventListener("click", () => {
+      if (isPlaying) {
+        isPlaying = false;
+        stopSpeechAndTimers();
+        playPauseBtn.textContent = "Play";
+        statusBadge.textContent = "Paused";
+      } else {
+        if (currentStep === steps.length - 1 && animFinishedForStep) {
+          goToStep(0, true);
+        } else {
+          goToStep(currentStep, true);
+        }
+      }
+    });
+
+    prevBtn.addEventListener("click", () => {
+      goToStep(currentStep - 1, isPlaying);
+    });
+
+    nextBtn.addEventListener("click", () => {
+      goToStep(currentStep + 1, isPlaying);
+    });
+
+    restartBtn.addEventListener("click", () => {
+      goToStep(0, true);
+    });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = `Voiceover: ${voiceEnabled ? "ON" : "OFF"}`;
+      voiceBtn.classList.toggle("active-toggle", voiceEnabled);
+      if (!voiceEnabled) {
+        stopSpeechAndTimers();
+        if (isPlaying) {
+          speechFinishedForStep = true;
+          tryAdvanceAfterStep();
+        }
+      }
+    });
+
+    sfxBtn.addEventListener("click", () => {
+      sfxEnabled = !sfxEnabled;
+      sfxBtn.textContent = `SFX: ${sfxEnabled ? "ON" : "OFF"}`;
+      sfxBtn.classList.toggle("active-toggle", sfxEnabled);
+    });
+
+    recordBtn.addEventListener("click", () => {
+      document.body.classList.add("record-mode");
+    });
+
+    exitRecordBtn.addEventListener("click", () => {
+      document.body.classList.remove("record-mode");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.body.classList.remove("record-mode");
+      }
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    goToStep(0, false);
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>

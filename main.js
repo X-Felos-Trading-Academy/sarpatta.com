@@ -94,15 +94,15 @@ form.addEventListener('input', () => {
   var videos = [
     {
       title: "Topic 1: Uptrend Structure",
-      src: "/videos/1.X-Felos%20-%20Uptrend.html"
+      src: "/learn/1.X-Felos%20-%20Uptrend.html"
     },
     {
       title: "Topic 2: Downtrend Structure",
-      src: "/videos/2.X-Felos%20-Downtrend.html"
+      src: "/learn/2.X-Felos%20-Downtrend.html"
     },
     {
       title: "Topic 3: Complete Market Structure",
-      src: "/videos/3.X-Felos%20-%20Final%20Structure.html"
+      src: "/learn/3.X-Felos%20-%20Final%20Structure.html"
     }
   ];
 
