@@ -85,6 +85,89 @@ form.addEventListener('input', () => {
   const subject = encodeURIComponent(`Access request — ${r.first_name} ${r.last_name} (${r.userid})`.replace(/\s+/g, ' ').trim());
   mailBtn.href = `mailto:admin@sarpatta.com?subject=${subject}`;
 });
+
+/* =========================================================
+   MOTION: reveals, hero tilt, parallax
+   ========================================================= */
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+(function () {
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var id = a.getAttribute('href');
+      var target = id === '#top' ? document.body : document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  var items = document.querySelectorAll('.rv');
+  if (!('IntersectionObserver' in window)) {
+    items.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var groups = new Map();
+    items.forEach(function (el) {
+      var p = el.parentElement;
+      var i = groups.get(p) || 0;
+      el.style.setProperty('--rd', (Math.min(i, 8) * 0.07) + 's');
+      groups.set(p, i + 1);
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  var g = document.querySelector('.cc-chart .candles');
+  if (g) {
+    var pts = [[20,200],[70,140],[105,170],[170,95],[205,128],[270,60],[300,88],[370,38]];
+    var svgNS = 'http://www.w3.org/2000/svg';
+    for (var k = 0; k < pts.length - 1; k++) {
+      var a = pts[k], b = pts[k + 1];
+      for (var s = 0; s < 3; s++) {
+        var t = (s + 0.5) / 3;
+        var x = a[0] + (b[0] - a[0]) * t;
+        var y = a[1] + (b[1] - a[1]) * t;
+        var up = b[1] < a[1];
+        var h = 12 + ((k * 7 + s * 5) % 10);
+        var wick = document.createElementNS(svgNS, 'line');
+        wick.setAttribute('x1', x); wick.setAttribute('x2', x);
+        wick.setAttribute('y1', y - h / 2 - 6); wick.setAttribute('y2', y + h / 2 + 6);
+        wick.setAttribute('stroke', up ? '#0F8A5F' : '#FF6B4A'); wick.setAttribute('stroke-width', '1.2');
+        var body = document.createElementNS(svgNS, 'rect');
+        body.setAttribute('x', x - 3.5); body.setAttribute('y', y - h / 2);
+        body.setAttribute('width', 7); body.setAttribute('height', h);
+        body.setAttribute('fill', up ? '#0F8A5F' : '#FF6B4A'); body.setAttribute('opacity', '.55');
+        g.appendChild(wick); g.appendChild(body);
+      }
+    }
+  }
+
+  var tilt = document.getElementById('tilt');
+  var hero = document.querySelector('.hero');
+  if (tilt && hero && !reduceMotion && window.matchMedia('(pointer:fine)').matches) {
+    hero.addEventListener('mousemove', function (e) {
+      var r = hero.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width - 0.5;
+      var py = (e.clientY - r.top) / r.height - 0.5;
+      tilt.style.transform = 'rotateY(' + (px * 14) + 'deg) rotateX(' + (-py * 10) + 'deg)';
+    });
+    hero.addEventListener('mouseleave', function () { tilt.style.transform = ''; });
+  }
+
+  var blobs = document.querySelectorAll('.ambient .blob, .ambient .rings');
+  if (!reduceMotion) {
+    var onScroll = function () {
+      var y = window.scrollY;
+      blobs.forEach(function (b, i) { b.style.translate = '0 ' + (-y * (0.04 + i * 0.025)) + 'px'; });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+})();
+
 /* =========================================================
    LEARN / VIDEO TUTORIAL MODAL
    ========================================================= */

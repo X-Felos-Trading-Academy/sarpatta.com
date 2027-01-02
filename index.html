@@ -9,93 +9,152 @@
 <meta property="og:description" content="Market structure, key levels, dealing ranges and Telegram alerts — one clean trading workspace.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sarpatta.com/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b1220'/%3E%3Ctext x='32' y='42' font-family='Arial,sans-serif' font-size='30' font-weight='700' text-anchor='middle' fill='%2300d1ff'%3ES%3C/text%3E%3C/svg%3E">
-
+<meta name="theme-color" content="#FAF6EF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFF1E8'/%3E%3Cg stroke-linecap='round' stroke-width='3'%3E%3Cline x1='18' y1='14' x2='18' y2='48' stroke='%23FF6B4A'/%3E%3Crect x='13' y='22' width='10' height='16' rx='2' fill='%23FF6B4A'/%3E%3Cline x1='32' y1='20' x2='32' y2='54' stroke='%231C1917'/%3E%3Crect x='27' y='30' width='10' height='14' rx='2' fill='%231C1917'/%3E%3Cline x1='46' y1='10' x2='46' y2='42' stroke='%23FF6B4A'/%3E%3Crect x='41' y='16' width='10' height='18' rx='2' fill='%23FF6B4A'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');setTimeout(function(){document.querySelectorAll('.rv').forEach(function(e){if(!e.classList.contains('in')&&e.getBoundingClientRect().top<innerHeight)e.classList.add('in')})},2500);</script>
 </head>
 <body>
 
+<div class="ambient" aria-hidden="true">
+  <span class="blob b1"></span>
+  <span class="blob b2"></span>
+  <span class="blob b3"></span>
+  <span class="blob b4"></span>
+  <svg class="rings" viewBox="0 0 600 600"><circle cx="300" cy="300" r="120"/><circle cx="300" cy="300" r="190"/><circle cx="300" cy="300" r="260"/></svg>
+  <svg class="waves" viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0 200 C 240 120, 420 280, 720 190 S 1200 90, 1440 170"/><path d="M0 240 C 260 170, 460 300, 760 230 S 1180 140, 1440 210"/></svg>
+  <span class="grain"></span>
+</div>
+
 <header class="top">
   <div class="wrap topbar">
-    <div class="brand">
-      <div class="mark">S</div>
-      <div class="name">Sarpatta</div>
-    </div>
+    <a class="brand" href="#top">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><g stroke-linecap="round" stroke-width="3"><line x1="18" y1="14" x2="18" y2="48" stroke="#FF6B4A"/><rect x="13" y="22" width="10" height="16" rx="2" fill="#FF6B4A"/><line x1="32" y1="20" x2="32" y2="54" stroke="#1C1917"/><rect x="27" y="30" width="10" height="14" rx="2" fill="#1C1917"/><line x1="46" y1="10" x2="46" y2="42" stroke="#FF6B4A"/><rect x="41" y="16" width="10" height="18" rx="2" fill="#FF6B4A"/></g></svg>
+      </span>
+      <span class="name">Sarpatta</span>
+    </a>
     <nav>
       <a href="#features">Features</a>
       <a href="#learn">Learn</a>
       <a href="#access">Access</a>
       <a href="#register">Register</a>
-      <a href="mailto:admin@sarpatta.com">Contact</a>
+      <a href="mailto:admin@sarpatta.com" class="nav-pill">Contact</a>
     </nav>
   </div>
 </header>
 
-<main class="wrap">
+<main id="top">
 
-  <section class="hero">
-    <div class="lockup">
-      <svg viewBox="0 0 520 110" role="img" aria-label="Sarpatta Trading Pattarai logo">
-        <defs>
-          <linearGradient id="ng" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#00d1ff"/>
-            <stop offset="1" stop-color="#0ea5e9"/>
-          </linearGradient>
-          <filter id="gl" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="2.4" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <g stroke="url(#ng)" stroke-width="4" fill="url(#ng)" filter="url(#gl)">
-          <line x1="28" y1="22" x2="28" y2="88"/>
-          <rect x="20" y="40" width="16" height="30" rx="2" stroke="none"/>
-          <line x1="54" y1="34" x2="54" y2="96"/>
-          <rect x="46" y="52" width="16" height="26" rx="2" fill="#0ea5e9" stroke="#0ea5e9"/>
-          <line x1="80" y1="16" x2="80" y2="82"/>
-          <rect x="72" y="30" width="16" height="34" rx="2" stroke="none"/>
-        </g>
-        <text x="112" y="66" font-family="Inter,system-ui,Arial,sans-serif" font-size="46" font-weight="800" letter-spacing="1" fill="#e6f1ff">Sarpatta</text>
-        <text x="112" y="94" font-family="Inter,system-ui,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2.6" fill="#00d1ff" filter="url(#gl)">TRADING PATTARAI</text>
-      </svg>
-      <div class="tagline">Sarpatta Trading Pattarai</div>
+  <section class="hero wrap">
+    <div class="hero-copy">
+      <div class="eyebrow load-fade" style="--d:.05s"><span class="pulse"></span>Sarpatta Trading Pattarai</div>
+      <h1>
+        <span class="ln"><span style="--d:.15s">Tired of exhausting</span></span>
+        <span class="ln"><span style="--d:.27s">with drawing tools?</span></span>
+        <span class="ln"><span class="hl" style="--d:.39s">Then this is</span></span>
+        <span class="ln"><span class="hl" style="--d:.51s">your platform.</span></span>
+      </h1>
+      <p class="sub load-fade" style="--d:.7s">Market structure, key levels, dealing ranges and Telegram alerts — one clean trading workspace.</p>
+      <div class="cta load-fade" style="--d:.85s">
+        <a class="btn primary magnetic" href="#register">Request access <span class="arr">→</span></a>
+        <a class="btn ghost" href="#features">See features</a>
+      </div>
     </div>
 
-    <h1>Tired of exhausting with drawing tools? <span class="hl">Then this is your platform.</span></h1>
-    <p class="sub">Market structure, key levels, dealing ranges and Telegram alerts — one clean trading workspace.</p>
+    <div class="hero-visual load-fade" style="--d:.45s">
+      <div class="tilt" id="tilt">
+        <div class="chart-card">
+          <div class="cc-head">
+            <span class="cc-sym">Market Structure</span>
+            <span class="cc-live"><span class="pulse"></span>Structure</span>
+          </div>
+          <svg class="cc-chart" viewBox="0 0 400 240" aria-label="Illustrative uptrend market structure chart">
+            <defs>
+              <linearGradient id="zone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B4A" stop-opacity=".22"/><stop offset="1" stop-color="#FF6B4A" stop-opacity=".04"/></linearGradient>
+            </defs>
+            <g class="grid"><line x1="0" y1="60" x2="400" y2="60"/><line x1="0" y1="120" x2="400" y2="120"/><line x1="0" y1="180" x2="400" y2="180"/></g>
+            <rect class="dr" x="150" y="96" width="250" height="44" fill="url(#zone)"/>
+            <text class="lbl" x="340" y="112">DR</text>
+            <polyline class="path" points="20,200 70,140 105,170 170,95 205,128 270,60 300,88 370,38"/>
+            <g class="candles"></g>
+            <line class="bos" x1="170" y1="95" x2="262" y2="95"/>
+            <text class="lbl" x="200" y="88">BOS</text>
+            <g class="tags">
+              <g transform="translate(70,140)"><circle r="4"/><text x="-10" y="-10">HH</text></g>
+              <g transform="translate(105,170)"><circle r="4"/><text x="-8" y="22">HL</text></g>
+              <g transform="translate(205,128)"><circle r="4"/><text x="-8" y="22">HL</text></g>
+              <g transform="translate(270,60)"><circle r="4"/><text x="-10" y="-10">HH</text></g>
+            </g>
+          </svg>
+          <div class="cc-foot">
+            <span class="chip mini"><span class="dot"></span>Market Structure</span>
+            <span class="chip mini"><span class="dot"></span>FVG</span>
+            <span class="chip mini"><span class="dot"></span>Optimal Entry</span>
+          </div>
+        </div>
 
-    <div class="cta">
-      <a class="btn primary" href="#register">Request access</a>
-      <a class="btn" href="#features">See features</a>
+        <div class="float-card fc2">
+          <svg viewBox="0 0 520 110" class="mini-lockup" role="img" aria-label="Sarpatta Trading Pattarai logo">
+            <g stroke="#FF6B4A" stroke-width="4" fill="#FF6B4A">
+              <line x1="28" y1="22" x2="28" y2="88"/><rect x="20" y="40" width="16" height="30" rx="2" stroke="none"/>
+              <line x1="54" y1="34" x2="54" y2="96" stroke="#1C1917"/><rect x="46" y="52" width="16" height="26" rx="2" fill="#1C1917" stroke="#1C1917"/>
+              <line x1="80" y1="16" x2="80" y2="82"/><rect x="72" y="30" width="16" height="34" rx="2" stroke="none"/>
+            </g>
+            <text x="112" y="66" font-family="system-ui,sans-serif" font-size="46" font-weight="800" fill="#1C1917">Sarpatta</text>
+            <text x="112" y="94" font-family="monospace" font-size="17" font-weight="600" letter-spacing="2.6" fill="#C2410C">TRADING PATTARAI</text>
+          </svg>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section id="features">
-    <h2 class="sec"><span class="bar"></span>Features</h2>
-    <div class="chips">
-      <span class="chip"><span class="dot"></span>Market Structure</span>
-      <span class="chip"><span class="dot"></span>FVG · iFVG · Volume Gaps</span>
-      <span class="chip"><span class="dot"></span>Dealing Ranges (DR)</span>
-      <span class="chip"><span class="dot"></span>Optimal Entry</span>
-      <span class="chip"><span class="dot"></span>Telegram Alerts</span>
-      <span class="chip"><span class="dot"></span>Entry Zone Alerts</span>
-      <span class="chip"><span class="dot"></span>Watchlist</span>
-      <span class="chip"><span class="dot"></span>Option Chain NSE & BSE</span>
-      <span class="chip"><span class="dot"></span>Multi-chart &amp; Compare</span>
-      <span class="chip"><span class="dot"></span>Bar Replay</span>
-      <span class="chip"><span class="dot"></span>Alert History</span>
-      <span class="chip"><span class="dot"></span>Dashboard</span>
+  <div class="marquee" aria-hidden="true">
+    <div class="mq-track">
+      <span>Market Structure</span><i>✦</i><span>Dealing Ranges</span><i>✦</i><span>Optimal Entry</span><i>✦</i><span>Telegram Alerts</span><i>✦</i><span>NSE · BSE · Forex · Commodity · Index · Options</span><i>✦</i><span>Bar Replay</span><i>✦</i>
+      <span>Market Structure</span><i>✦</i><span>Dealing Ranges</span><i>✦</i><span>Optimal Entry</span><i>✦</i><span>Telegram Alerts</span><i>✦</i><span>NSE · BSE · Forex · Commodity · Index · Options</span><i>✦</i><span>Bar Replay</span><i>✦</i>
+    </div>
+  </div>
+
+  <section id="features" class="wrap sec-block">
+    <div class="sec-head rv">
+      <span class="eyebrow">01 — Features</span>
+      <h2 class="sec">Features</h2>
+    </div>
+    <div class="bento">
+      <article class="tile t-hero rv">
+        <span class="t-no">01</span>
+        <h3>Market Structure</h3>
+        <p>Market structure, key levels, dealing ranges and Telegram alerts — one clean trading workspace.</p>
+        <svg class="t-art" viewBox="0 0 300 120" aria-hidden="true"><polyline points="0,110 50,60 80,85 140,30 170,55 230,10 300,40"/></svg>
+      </article>
+      <article class="tile t-wide peach rv"><span class="t-no">02</span><h3>Telegram Alerts</h3><span class="t-ico">✈</span></article>
+      <article class="tile rv"><span class="t-no">03</span><h3>FVG · iFVG · Volume Gaps</h3></article>
+      <article class="tile rv"><span class="t-no">04</span><h3>Dealing Ranges (DR)</h3></article>
+      <article class="tile rv"><span class="t-no">05</span><h3>Optimal Entry</h3></article>
+      <article class="tile rv"><span class="t-no">06</span><h3>Entry Zone Alerts</h3></article>
+      <article class="tile t-wide coral rv"><span class="t-no">07</span><h3>Option Chain NSE &amp; BSE</h3><span class="t-ico">⌁</span></article>
+      <article class="tile rv"><span class="t-no">08</span><h3>Watchlist</h3></article>
+      <article class="tile rv"><span class="t-no">09</span><h3>Multi-chart &amp; Compare</h3></article>
+      <article class="tile rv"><span class="t-no">10</span><h3>Bar Replay</h3></article>
+      <article class="tile rv"><span class="t-no">11</span><h3>Alert History</h3></article>
+      <article class="tile t-wide rv"><span class="t-no">12</span><h3>Dashboard</h3><span class="t-ico">▦</span></article>
     </div>
   </section>
 
   <!-- ================= LEARN / VIDEO TUTORIALS ================= -->
-  <section id="learn">
-    <h2 class="sec"><span class="bar"></span>Learn Market Structure</h2>
-    <p class="sec-sub">Interactive voice-guided clips showing how Sarpatta identifies trend structure, BOS, and proper swing highs &amp; lows.</p>
+  <section id="learn" class="wrap sec-block">
+    <div class="sec-head rv">
+      <span class="eyebrow">02 — Learn</span>
+      <h2 class="sec">Learn Market Structure</h2>
+      <p class="sec-sub">Interactive voice-guided clips showing how Sarpatta identifies trend structure, BOS, and proper swing highs &amp; lows.</p>
+    </div>
 
     <div class="video-grid" id="videoGrid">
-      <div class="video-card" data-video="0" tabindex="0" role="button" aria-label="Play Topic 1: Uptrend Market Structure">
-        <div class="video-thumb">
+      <div class="video-card rv" data-video="0" tabindex="0" role="button" aria-label="Play Topic 1: Uptrend Market Structure">
+        <div class="video-thumb up">
           <span class="video-clip-tag">Topic 1</span>
+          <svg class="vt-art" viewBox="0 0 200 100" aria-hidden="true"><polyline points="0,90 40,55 60,70 100,35 120,50 160,15 200,30"/></svg>
           <div class="video-play-icon">▶</div>
         </div>
         <div class="video-body">
@@ -105,9 +164,10 @@
         </div>
       </div>
 
-      <div class="video-card" data-video="1" tabindex="0" role="button" aria-label="Play Topic 2: Downtrend Market Structure">
-        <div class="video-thumb">
+      <div class="video-card rv" data-video="1" tabindex="0" role="button" aria-label="Play Topic 2: Downtrend Market Structure">
+        <div class="video-thumb down">
           <span class="video-clip-tag">Topic 2</span>
+          <svg class="vt-art" viewBox="0 0 200 100" aria-hidden="true"><polyline points="0,15 40,50 60,35 100,70 120,55 160,88 200,75"/></svg>
           <div class="video-play-icon">▶</div>
         </div>
         <div class="video-body">
@@ -117,9 +177,10 @@
         </div>
       </div>
 
-      <div class="video-card" data-video="2" tabindex="0" role="button" aria-label="Play Topic 3: Proper Swing High and Low Rules">
-        <div class="video-thumb">
+      <div class="video-card rv" data-video="2" tabindex="0" role="button" aria-label="Play Topic 3: Proper Swing High and Low Rules">
+        <div class="video-thumb full">
           <span class="video-clip-tag">Topic 3</span>
+          <svg class="vt-art" viewBox="0 0 200 100" aria-hidden="true"><polyline points="0,85 35,50 55,62 90,20 115,40 140,30 165,70 200,55"/></svg>
           <div class="video-play-icon">▶</div>
         </div>
         <div class="video-body">
@@ -131,10 +192,13 @@
     </div>
   </section>
 
-  <section id="access">
-    <h2 class="sec"><span class="bar"></span>With and without sign-in</h2>
+  <section id="access" class="wrap sec-block">
+    <div class="sec-head rv">
+      <span class="eyebrow">03 — Access</span>
+      <h2 class="sec">With and without sign-in</h2>
+    </div>
     <div class="access">
-      <div class="plane guest">
+      <div class="plane guest rv">
         <h3>Without sign-in <span class="tag">Guest</span></h3>
         <div class="titles">
           <span class="chip"><span class="dot"></span>Chart</span>
@@ -147,7 +211,7 @@
         </div>
         <div class="off">No indicators · no saved drawings · no Telegram alerts · no option chain prices</div>
       </div>
-      <div class="plane signed">
+      <div class="plane signed rv">
         <h3>With sign-in <span class="tag">User ID</span></h3>
         <div class="titles">
           <span class="chip"><span class="dot"></span>All Indicators</span>
@@ -168,102 +232,114 @@
     </div>
   </section>
 
-  <section id="register">
-    <h2 class="sec"><span class="bar"></span>Request access</h2>
-    <p class="sec-sub">Fill in your details, copy them, and email them to <a href="mailto:admin@sarpatta.com">admin@sarpatta.com</a>. We will review and get back to you.</p>
-
-    <form id="regForm" class="form-card" autocomplete="off">
-      <div class="form-grid">
-        <div class="field">
-          <label for="first_name">First name *</label>
-          <input id="first_name" name="first_name" type="text" maxlength="60" required placeholder="John">
-        </div>
-        <div class="field">
-          <label for="last_name">Last name *</label>
-          <input id="last_name" name="last_name" type="text" maxlength="60" required placeholder="Doe">
-        </div>
-        <div class="field">
-          <label for="userid">Preferred User ID *</label>
-          <input id="userid" name="userid" type="text" maxlength="64" required placeholder="john_moon_walker" pattern="[A-Za-z0-9._\-@]{2,64}">
-          <span class="hint">This is the ID you will type to sign in. Letters, digits, . _ - @</span>
-        </div>
-        <div class="field">
-          <label for="email">Email *</label>
-          <input id="email" name="email" type="email" maxlength="120" required placeholder="you@example.com">
-        </div>
-        <div class="field">
-          <label for="phone">Phone</label>
-          <input id="phone" name="phone" type="tel" maxlength="20" placeholder="+91 98765 43210">
-        </div>
-        <div class="field">
-          <label for="telegram_id">Telegram ID *</label>
-          <input id="telegram_id" name="telegram_id" type="text" maxlength="30" required placeholder="123456789">
-          <span class="hint">Your numeric Telegram user id (send /start to the bot to see it).</span>
-        </div>
-        <div class="field">
-          <label for="plan">Plan</label>
-          <select id="plan" name="plan">
-            <option value="trial">Trial</option>
-            <option value="monthly" selected>Monthly</option>
-            <option value="quarterly">Quarterly</option>
-            <option value="yearly">Yearly</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="duration">Subscription duration</label>
-          <select id="duration" name="duration">
-            <option value="7">7 days</option>
-            <option value="30" selected>30 days</option>
-            <option value="90">90 days</option>
-            <option value="365">365 days</option>
-          </select>
-          <span class="hint">Start date = today; end date is calculated from this.</span>
+  <section id="register" class="wrap sec-block">
+    <div class="reg-layout">
+      <div class="sec-head rv reg-intro">
+        <span class="eyebrow">04 — Register</span>
+        <h2 class="sec">Request access</h2>
+        <p class="sec-sub">Fill in your details, copy them, and email them to <a href="mailto:admin@sarpatta.com">admin@sarpatta.com</a>. We will review and get back to you.</p>
+        <div class="howto">
+          <h4>How to send your request</h4>
+          <ol>
+            <li>Fill the form.</li>
+            <li>Click <b>Copy details</b> — your details are copied to the clipboard.</li>
+            <li>Click <b>Email admin@sarpatta.com</b> — your mail app opens with the subject prefilled.</li>
+            <li><b>Paste</b> (Ctrl+V / ⌘V) into the email body and press <b>Send</b>.</li>
+          </ol>
+          <div class="howto-note">If the mail button doesn't open your mail app, copy the details and send them manually to <code>admin@sarpatta.com</code>.</div>
         </div>
       </div>
 
-      <div class="form-actions">
-        <button class="btn primary" type="button" id="copyBtn">Copy details</button>
-        <a class="btn" id="mailBtn" href="mailto:admin@sarpatta.com">Email admin@sarpatta.com</a>
-      </div>
-      <div id="regMsg" class="form-msg" role="status" aria-live="polite"></div>
+      <form id="regForm" class="form-card rv" autocomplete="off">
+        <div class="form-grid">
+          <div class="field">
+            <label for="first_name">First name *</label>
+            <input id="first_name" name="first_name" type="text" maxlength="60" required placeholder="John">
+          </div>
+          <div class="field">
+            <label for="last_name">Last name *</label>
+            <input id="last_name" name="last_name" type="text" maxlength="60" required placeholder="Doe">
+          </div>
+          <div class="field">
+            <label for="userid">Preferred User ID *</label>
+            <input id="userid" name="userid" type="text" maxlength="64" required placeholder="john_moon_walker" pattern="[A-Za-z0-9._\-@]{2,64}">
+            <span class="hint">This is the ID you will type to sign in. Letters, digits, . _ - @</span>
+          </div>
+          <div class="field">
+            <label for="email">Email *</label>
+            <input id="email" name="email" type="email" maxlength="120" required placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="phone">Phone</label>
+            <input id="phone" name="phone" type="tel" maxlength="20" placeholder="+91 98765 43210">
+          </div>
+          <div class="field">
+            <label for="telegram_id">Telegram ID *</label>
+            <input id="telegram_id" name="telegram_id" type="text" maxlength="30" required placeholder="123456789">
+            <span class="hint">Your numeric Telegram user id (send /start to the bot to see it).</span>
+          </div>
+          <div class="field">
+            <label for="plan">Plan</label>
+            <select id="plan" name="plan">
+              <option value="trial">Trial</option>
+              <option value="monthly" selected>Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="duration">Subscription duration</label>
+            <select id="duration" name="duration">
+              <option value="7">7 days</option>
+              <option value="30" selected>30 days</option>
+              <option value="90">90 days</option>
+              <option value="365">365 days</option>
+            </select>
+            <span class="hint">Start date = today; end date is calculated from this.</span>
+          </div>
+        </div>
 
-      <div class="howto">
-        <h4>How to send your request</h4>
-        <ol>
-          <li>Fill the form above.</li>
-          <li>Click <b>Copy details</b> — your details are copied to the clipboard.</li>
-          <li>Click <b>Email admin@sarpatta.com</b> — your mail app opens with the subject prefilled.</li>
-          <li><b>Paste</b> (Ctrl+V / ⌘V) into the email body and press <b>Send</b>.</li>
-        </ol>
-        <div style="margin-top:8px;color:var(--muted)">If the mail button doesn't open your mail app, copy the details and send them manually to <code>admin@sarpatta.com</code>.</div>
+        <div class="form-actions">
+          <button class="btn primary" type="button" id="copyBtn">Copy details</button>
+          <a class="btn ghost" id="mailBtn" href="mailto:admin@sarpatta.com">Email admin@sarpatta.com</a>
+        </div>
+        <div id="regMsg" class="form-msg" role="status" aria-live="polite"></div>
         <div class="preview" id="preview">Your copied text will appear here after you click Copy details.</div>
-      </div>
-    </form>
-  </section>
-
-  <section id="usage">
-    <h2 class="sec"><span class="bar"></span>How to use</h2>
-    <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Request access</h3><p>Copy the details, email them to admin@sarpatta.com.</p></div>
-      <div class="step"><div class="n">2</div><h3>Open the chart</h3><p>Pick a symbol from the header search and a timeframe.</p></div>
-      <div class="step"><div class="n">3</div><h3>Sign in</h3><p>Enter your User ID to unlock indicators, saves and alerts.</p></div>
-      <div class="step"><div class="n">4</div><h3>Get alerts</h3><p>Use the Telegram bot <code>/menu</code> to choose assets, timeframes and alerts.</p></div>
+      </form>
     </div>
   </section>
 
-  <section class="strip">
-    <div><b>Chart</b> — NSE · BSE · Forex · Commodity · Index · Options</div>
-    <div><b>Data</b> — Fyers · Biquote · Yahoo (fallback)</div>
-    <div><b>Alerts</b> — Telegram, per user</div>
-    <div><b>Contact</b> — <a href="mailto:admin@sarpatta.com">admin@sarpatta.com</a></div>
+  <section id="usage" class="wrap sec-block">
+    <div class="sec-head rv">
+      <span class="eyebrow">05 — Start</span>
+      <h2 class="sec">How to use</h2>
+    </div>
+    <div class="steps">
+      <div class="step rv"><div class="n">01</div><h3>Request access</h3><p>Copy the details, email them to admin@sarpatta.com.</p></div>
+      <div class="step rv"><div class="n">02</div><h3>Open the chart</h3><p>Pick a symbol from the header search and a timeframe.</p></div>
+      <div class="step rv"><div class="n">03</div><h3>Sign in</h3><p>Enter your User ID to unlock indicators, saves and alerts.</p></div>
+      <div class="step rv"><div class="n">04</div><h3>Get alerts</h3><p>Use the Telegram bot <code>/menu</code> to choose assets, timeframes and alerts.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="strip rv">
+      <div><b>Chart</b> — NSE · BSE · Forex · Commodity · Index · Options</div>
+      <div><b>Data</b> — Fyers · Biquote · Yahoo (fallback)</div>
+      <div><b>Alerts</b> — Telegram, per user</div>
+      <div><b>Contact</b> — <a href="mailto:admin@sarpatta.com">admin@sarpatta.com</a></div>
+    </div>
   </section>
 
 </main>
 
 <footer>
-  <div class="wrap row">
-    <div>© <span id="yr"></span> Sarpatta Trading Pattarai · sarpatta.com</div>
-    <div class="small">For information only — not investment advice.</div>
+  <div class="wrap">
+    <div class="foot-big" aria-hidden="true">Sarpatta</div>
+    <div class="row">
+      <div>© <span id="yr"></span> Sarpatta Trading Pattarai · sarpatta.com</div>
+      <div class="small">For information only — not investment advice.</div>
+    </div>
   </div>
 </footer>
 
@@ -273,9 +349,9 @@
     <div class="video-modal-head">
       <span id="videoModalTitle">Clip</span>
       <div class="video-modal-actions">
-        <a id="videoOpenTab" class="btn video-tab-btn" style="display: none;" href="#" target="_blank" rel="noopener">Open ↗</a>
-        <button id="videoFullscreen" class="btn" style="display: none;" type="button">Fullscreen</button>
-        <button id="videoClose" class="btn" type="button">Close ×</button>
+        <a id="videoOpenTab" class="btn ghost video-tab-btn" style="display: none;" href="#" target="_blank" rel="noopener">Open ↗</a>
+        <button id="videoFullscreen" class="btn ghost" style="display: none;" type="button">Fullscreen</button>
+        <button id="videoClose" class="btn ghost" type="button">Close ×</button>
       </div>
     </div>
     <div class="video-modal-frame-wrap">
@@ -283,10 +359,6 @@
     </div>
   </div>
 </div>
-
 <script src="main.js"></script>
-
-<!-- TEMPORARY New Year pack (popup + confetti + marquee) — delete this 1 line and newyear-temp.js after this week -->
-<script src="newyear-temp.js" defer></script>
 </body>
 </html>
